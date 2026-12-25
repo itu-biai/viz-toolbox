@@ -7,9 +7,10 @@ A browser workspace for native-pixel image quality analysis, built with Hugo.
 Try it at [viz.biailab.com](https://viz.biailab.com/). Files are processed in
 your browser and never uploaded.
 
-[Download the video](docs/videos/viz-toolbox.mp4)
+https://github.com/user-attachments/assets/258b9f32-ed69-45cf-8c80-5906272a1155
 
 The video (2:12) walks through the workspace with its bundled example images.
+[Download the MP4](docs/videos/viz-toolbox.mp4).
 
 ## Quick Start
 
