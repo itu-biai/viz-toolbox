@@ -1,0 +1,23 @@
+baseURL = "https://viz.biailab.com/"
+locale = "en-US"
+title = "viz-toolbox"
+
+# Disable unused taxonomies (removes warnings)
+disableKinds = ["taxonomy", "term"]
+
+[params]
+  description = "A browser workspace for native-pixel image quality analysis: PSNR, SSIM, CNR, profiles, histograms, NPS, difference maps and zoom"
+  author = "BioAI Lab"
+
+[markup.goldmark.renderer]
+  unsafe = true  # Allow raw HTML in content files
+
+[outputs]
+  home = ["HTML"]
+  page = ["HTML"]
+
+[markup.goldmark.extensions.passthrough]
+  enable = true
+  [markup.goldmark.extensions.passthrough.delimiters]
+    block = [['\[', '\]'], ['$$', '$$']]
+    inline = [['\(', '\)']]

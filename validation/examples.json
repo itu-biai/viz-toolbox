@@ -1,0 +1,12 @@
+{
+  "name": "Bundled reconstruction examples",
+  "source": "static/examples",
+  "reference": "gt.png",
+  "candidates": ["FDK.png", "Sirt.png", "TV.png", "BM3D.png", "Noise2Inverse.png"],
+  "signalRoi": [180, 180, 64, 64],
+  "backgroundRoi": [280, 280, 64, 64],
+  "npsPatches": [[128, 128], [192, 128], [128, 192], [192, 192]],
+  "npsSize": 64,
+  "pixelSpacing": [1, 1],
+  "dataRange": 255
+}

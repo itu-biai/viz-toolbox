@@ -1,0 +1,13 @@
+public
+.hugo_build.lock
+public-prod
+.DS_Store
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+dist/
+.pytest_cache/
+resources/
+.claude/

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viz.biailab.com/schema/protocol.schema.json",
+  "title": "viz-toolbox protocol",
+  "description": "A reusable analysis for a cohort. Image roles are bound to files per case, selection rules are resolved against each case's geometry, and each case becomes an exact-case workspace. See docs/protocol.md.",
+  "type": "object",
+  "required": ["format", "schemaVersion", "roles", "selections", "analyses"],
+  "properties": {
+    "format": { "const": "viz-toolbox-protocol" },
+    "schemaVersion": { "const": 1 },
+    "name": { "type": "string" },
+    "description": { "type": "string" },
+    "roles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "$ref": "workspace.schema.json#/$defs/id" },
+          "pattern": {
+            "type": "string",
+            "description": "Glob matched against file names inside a case directory. It must match exactly one file. A manifest binding takes precedence."
+          },
+          "frame": { "type": "integer", "minimum": 0 },
+          "pixelSpacing": { "$ref": "workspace.schema.json#/$defs/pixelSpacing" },
+          "valueOffset": { "$ref": "workspace.schema.json#/$defs/valueOffset" }
+        }
+      }
+    },
+    "selections": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          { "$ref": "workspace.schema.json#/$defs/selection" },
+          {
+            "type": "object",
+            "properties": {
+              "units": {
+                "enum": ["pixel", "fraction", "mm"],
+                "default": "pixel",
+                "description": "pixel: fixed native coordinates. fraction: multiples of image width and height. mm: millimetres from the image centre, using the role image pixel spacing."
+              },
+              "relativeTo": {
+                "$ref": "workspace.schema.json#/$defs/id",
+                "description": "Role whose geometry resolves fraction and mm units. Defaults to the first role."
+              }
+            }
+          }
+        ]
+      }
+    },
+    "analyses": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          { "$ref": "workspace.schema.json#/$defs/analysis" },
+          {
+            "type": "object",
+            "description": "images and reference name roles instead of image ids."
+          }
+        ]
+      }
+    }
+  }
+}

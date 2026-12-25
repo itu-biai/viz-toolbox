@@ -1,0 +1,58 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "viz-toolbox"
+version = "0.1.0"
+description = "Replay viz-toolbox workspaces and run image quality protocols over cohorts."
+readme = "docs/python.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["image quality", "medical imaging", "CT", "PSNR", "SSIM", "noise power spectrum"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Image Processing",
+  "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+authors = [{ name = "BioAI Lab, Istanbul Technical University" }]
+dependencies = [
+  "numpy>=1.26",
+  "Pillow>=10.0",
+  "tifffile>=2024.1.30",
+]
+
+[project.optional-dependencies]
+dicom = [
+  "pydicom>=3.0",
+  "pylibjpeg>=2.0",
+  "pylibjpeg-libjpeg>=2.1",
+  "pylibjpeg-openjpeg>=2.3",
+  "pylibjpeg-rle>=2.0",
+]
+test = [
+  "pytest>=8",
+  "scikit-image>=0.24",
+  "jsonschema>=4.21",
+]
+
+[project.urls]
+Homepage = "https://viz.biailab.com/"
+Repository = "https://github.com/itu-biai/viz-toolbox"
+Issues = "https://github.com/itu-biai/viz-toolbox/issues"
+
+[project.scripts]
+viz-toolbox = "viz_toolbox.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/viz_toolbox"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"schema" = "viz_toolbox/schema"
+
+[tool.pytest.ini_options]
+testpaths = ["tests/python"]
+pythonpath = ["tests/python"]

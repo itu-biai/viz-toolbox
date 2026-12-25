@@ -1,0 +1,11 @@
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ .Title }} | {{ .Site.Title }}{{ end }}</title>
+<meta name="description" content="{{ .Site.Params.description }}" />
+<meta name="color-scheme" content="dark" />
+<meta name="source-revision" content="{{ os.Getenv "HUGO_BUILD_REVISION" | default "unversioned" }}" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg" />
+{{ $noop := .WordCount }}
+{{ if .Page.Store.Get "hasMath" }}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" integrity="sha384-5TcZemv2l/9On385z///+d7MSYlvIEw9FuZTIdZ14vJLqWphw7e7ZPuOiCHJcFCP" crossorigin="anonymous" />
+{{ end }}

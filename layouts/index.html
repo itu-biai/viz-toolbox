@@ -1,0 +1,108 @@
+{{ define "main" }}
+{{ $worker := resources.Get "js/analysis-worker.js" | js.Build (dict "minify" (eq hugo.Environment "production") "target" "es2020" "targetPath" "js/analysis-worker.js") | fingerprint }}
+<main id="workspace" data-worker="{{ $worker.RelPermalink }}" class="workspace accent-sky">
+  <section class="action-bar" aria-label="Workspace actions">
+    <button id="addImages" type="button" class="btn">Add images</button>
+    <button id="loadExamples" type="button" class="btn">Load examples</button>
+    <button id="newWorkspace" type="button" class="btn" title="Clear the workspace and the copy saved on this device">New workspace</button>
+    <span class="separator" aria-hidden="true"></span>
+    <button id="importWorkspace" type="button" class="btn">Import workspace</button>
+    <button id="reopenImages" type="button" class="btn btn-accent" hidden>Reopen images</button>
+    <button id="exportWorkspace" type="button" class="btn">Export workspace</button>
+    <button id="exportProtocol" type="button" class="btn">Export protocol</button>
+    <button id="exportMethods" type="button" class="btn">Export methods</button>
+    <button id="copyLink" type="button" class="btn" title="Copy a link that reopens this workspace. Pixels stay on this device.">Copy link</button>
+    <input id="imageInput" type="file" multiple hidden accept="image/*,.dcm,.dicom,.tif,.tiff">
+    <input id="workspaceInput" type="file" hidden accept=".json,application/json">
+    <input id="reopenInput" type="file" multiple hidden accept="image/*,.dcm,.dicom,.tif,.tiff">
+    <p id="status" role="status" aria-live="polite" class="action-status">Images stay on this device. Workspaces store names and SHA-256 hashes, not pixels.</p>
+  </section>
+
+  <div class="workspace-grid">
+    <aside class="sidebar" aria-label="Images and selections">
+      <section class="panel panel-compact">
+        <h2 class="panel-title">Images <span id="memory" class="panel-title-note"></span></h2>
+        <div id="dropZone" tabindex="0" role="button" aria-label="Drop or choose image files" class="dropzone">Drop images, DICOM files or a series here</div>
+        <ul id="imageList" class="item-list"></ul>
+      </section>
+      <section class="panel panel-compact">
+        <h2 class="panel-title">Selections</h2>
+        <ul id="selectionList" class="item-list"></ul>
+        <p class="empty-note">Draw on the viewer with a shape tool. Selections are shared by every panel.</p>
+      </section>
+      <section class="panel panel-compact">
+        <h2 class="panel-title">Display</h2>
+        <div class="display-grid">
+          <label class="span-2 spread">Window
+            <select id="windowPreset" class="input">
+              <option value="auto">Auto or DICOM</option>
+              <option value="soft">Soft tissue</option>
+              <option value="lung">Lung</option>
+              <option value="bone">Bone</option>
+              <option value="custom">Custom</option>
+            </select>
+          </label>
+          <label>Level <input id="windowLevel" type="number" step="any" class="input input-fill"></label>
+          <label>Width <input id="windowWidth" type="number" step="any" min="0.001" class="input input-fill"></label>
+          <label class="span-2"><input id="windowLinked" type="checkbox" checked> Same window for all images</label>
+        </div>
+      </section>
+    </aside>
+
+    <section class="viewer-panel" aria-label="Viewer">
+      <div class="viewer-toolbar" role="toolbar" aria-label="Viewer tools">
+        <div id="tools" class="tool-group">
+          <button type="button" data-tool="select" class="tool" title="Select and move (V)">Select <kbd>V</kbd></button>
+          <button type="button" data-tool="pan" class="tool" title="Pan (H or hold Space)">Pan <kbd>H</kbd></button>
+          <button type="button" data-tool="rect" class="tool" title="Rectangle (R)">Rect <kbd>R</kbd></button>
+          <button type="button" data-tool="ellipse" class="tool" title="Ellipse (E)">Ellipse <kbd>E</kbd></button>
+          <button type="button" data-tool="polygon" class="tool" title="Polygon: click points, Enter or double-click to close (P)">Polygon <kbd>P</kbd></button>
+          <button type="button" data-tool="line" class="tool" title="Line (L)">Line <kbd>L</kbd></button>
+        </div>
+        <span class="separator" aria-hidden="true"></span>
+        <button id="prevImage" type="button" class="tool" title="Previous image ([)">‹</button>
+        <select id="activeImage" class="input image-picker" aria-label="Image shown in the viewer"></select>
+        <button id="nextImage" type="button" class="tool" title="Next image (])">›</button>
+        <span id="frameControl" class="frame-control" hidden>
+          Slice <input id="frameSlider" type="range" min="0" value="0" class="range"> <span id="frameLabel" class="value"></span>
+        </span>
+        <span class="separator" aria-hidden="true"></span>
+        <button id="gridToggle" type="button" class="tool" aria-pressed="false" title="Show all images side by side (G)">Side by side <kbd>G</kbd></button>
+        <select id="gridColumns" class="input" aria-label="Grid columns" hidden>
+          <option value="0">Auto</option>
+          <option value="1">1 col</option><option value="2">2 cols</option><option value="3">3 cols</option><option value="4">4 cols</option>
+          <option value="5">5 cols</option><option value="6">6 cols</option><option value="7">7 cols</option><option value="8">8 cols</option>
+        </select>
+        <button id="lensToggle" type="button" class="tool" aria-pressed="false" title="Magnify the same point on every image (Z)">Lens <kbd>Z</kbd></button>
+        <select id="lensFactor" class="input" aria-label="Lens magnification" hidden>
+          <option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option><option value="16">16×</option>
+        </select>
+        <span class="zoom-controls">
+          <button id="zoomOut" type="button" class="tool" title="Zoom out (-)">−</button>
+          <button id="zoomFit" type="button" class="tool" title="Fit (0)">Fit</button>
+          <button id="zoomIn" type="button" class="tool" title="Zoom in (+)">+</button>
+          <button id="exportViewer" type="button" class="tool" title="Save the viewer as a 300 DPI PNG">PNG</button>
+        </span>
+      </div>
+      <div id="viewerWrap" class="viewer-wrap">
+        <canvas id="viewer" tabindex="0" aria-label="Image viewer. Use the shape tools to draw selections." class="viewer-canvas"></canvas>
+        <div id="viewerEmpty" class="viewer-empty">Add images or load the examples to begin.</div>
+      </div>
+      <div id="readout" class="viewer-readout">—</div>
+    </section>
+
+    <section class="analysis-column" aria-label="Analysis panels">
+      <div class="panel panel-compact">
+        <h2 class="panel-title">Add analysis</h2>
+        <div id="palette" class="palette"></div>
+      </div>
+      <div id="panels" class="panel-stack"></div>
+    </section>
+  </div>
+</main>
+{{ end }}
+
+{{ define "scripts" }}
+{{ $js := resources.Get "js/workspace.js" | js.Build (dict "minify" (eq hugo.Environment "production") "target" "es2020" "format" "esm") | fingerprint }}
+<script type="module" src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}"></script>
+{{ end }}

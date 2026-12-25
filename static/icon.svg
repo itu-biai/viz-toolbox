@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1a1b2e;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#141520;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer circle -->
+  <circle cx="256" cy="256" r="250" fill="url(#bgGrad2)" stroke="#6ea8fe" stroke-width="8"/>
+
+  <!-- CT scan ring -->
+  <circle cx="256" cy="256" r="185" fill="none" stroke="#6ea8fe" stroke-width="5" opacity="0.2"/>
+
+  <!-- CT scanner arcs -->
+  <path d="M 256 71 A 185 185 0 0 1 441 256" fill="none" stroke="#6ea8fe" stroke-width="8" stroke-linecap="round" opacity="0.5"/>
+  <path d="M 256 441 A 185 185 0 0 1 71 256" fill="none" stroke="#e38ecf" stroke-width="8" stroke-linecap="round" opacity="0.5"/>
+
+  <!-- Neural network connections -->
+  <line x1="120" y1="150" x2="230" y2="195" stroke="#6ea8fe" stroke-width="5" opacity="0.4"/>
+  <line x1="120" y1="150" x2="230" y2="315" stroke="#8bd5ca" stroke-width="5" opacity="0.25"/>
+  <line x1="120" y1="256" x2="230" y2="195" stroke="#8bd5ca" stroke-width="5" opacity="0.25"/>
+  <line x1="120" y1="256" x2="230" y2="256" stroke="#6ea8fe" stroke-width="5" opacity="0.4"/>
+  <line x1="120" y1="256" x2="230" y2="315" stroke="#8bd5ca" stroke-width="5" opacity="0.25"/>
+  <line x1="120" y1="362" x2="230" y2="256" stroke="#e38ecf" stroke-width="5" opacity="0.25"/>
+  <line x1="120" y1="362" x2="230" y2="315" stroke="#e38ecf" stroke-width="5" opacity="0.4"/>
+
+  <line x1="282" y1="195" x2="392" y2="225" stroke="#6ea8fe" stroke-width="5" opacity="0.4"/>
+  <line x1="282" y1="195" x2="392" y2="287" stroke="#8bd5ca" stroke-width="5" opacity="0.25"/>
+  <line x1="282" y1="256" x2="392" y2="225" stroke="#e6b905" stroke-width="5" opacity="0.35"/>
+  <line x1="282" y1="256" x2="392" y2="287" stroke="#6ea8fe" stroke-width="5" opacity="0.4"/>
+  <line x1="282" y1="315" x2="392" y2="225" stroke="#e38ecf" stroke-width="5" opacity="0.25"/>
+  <line x1="282" y1="315" x2="392" y2="287" stroke="#e38ecf" stroke-width="5" opacity="0.4"/>
+
+  <!-- Neural network nodes — input -->
+  <circle cx="105" cy="150" r="36" fill="#6ea8fe"/>
+  <circle cx="105" cy="256" r="36" fill="#8bd5ca"/>
+  <circle cx="105" cy="362" r="36" fill="#e38ecf"/>
+
+  <!-- Hidden -->
+  <circle cx="256" cy="195" r="38" fill="#6ea8fe"/>
+  <circle cx="256" cy="256" r="38" fill="#8bd5ca"/>
+  <circle cx="256" cy="315" r="38" fill="#e38ecf"/>
+
+  <!-- Output -->
+  <circle cx="407" cy="225" r="36" fill="#e6b905"/>
+  <circle cx="407" cy="287" r="36" fill="#e6b905"/>
+
+  <!-- White highlights -->
+  <circle cx="98" cy="143" r="10" fill="#fff" opacity="0.3"/>
+  <circle cx="98" cy="249" r="10" fill="#fff" opacity="0.3"/>
+  <circle cx="98" cy="355" r="10" fill="#fff" opacity="0.3"/>
+  <circle cx="248" cy="188" r="11" fill="#fff" opacity="0.3"/>
+  <circle cx="248" cy="249" r="11" fill="#fff" opacity="0.3"/>
+  <circle cx="248" cy="308" r="11" fill="#fff" opacity="0.3"/>
+  <circle cx="400" cy="218" r="10" fill="#fff" opacity="0.3"/>
+  <circle cx="400" cy="280" r="10" fill="#fff" opacity="0.3"/>
+</svg>

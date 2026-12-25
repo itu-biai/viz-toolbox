@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata."
+title: "viz-toolbox: interactive image analysis tools"
+type: software
+authors:
+  - name: "BioAI Lab, Istanbul Technical University"
+version: "0.1.0"
+license: MIT
+repository-code: "https://github.com/itu-biai/viz-toolbox"
+url: "https://viz.biailab.com/"
+abstract: "Browser-based tools for native-pixel image quality analysis, including PSNR, SSIM, ROI contrast metrics, histograms, profiles and noise power spectra."
+keywords:
+  - image quality
+  - medical imaging
+  - computed tomography
+  - PSNR
+  - SSIM
+  - noise power spectrum

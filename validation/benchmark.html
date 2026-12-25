@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>viz-toolbox metric benchmark</title>
+  <style>
+    body { max-width: 960px; margin: 2rem auto; padding: 0 1rem; background: #0f172a; color: #e2e8f0; font: 16px system-ui; }
+    button { padding: .6rem 1rem; border: 1px solid #64748b; border-radius: .5rem; background: #1e293b; color: white; cursor: pointer; }
+    pre { overflow: auto; padding: 1rem; background: #020617; border-radius: .5rem; }
+  </style>
+</head>
+<body>
+  <h1>Metric runtime benchmark</h1>
+  <p>Runs the same native-pixel PSNR, SSIM and 64 x 64 NPS calculations in this browser. Download the JSON for the validation record.</p>
+  <button id="run">Run benchmark</button>
+  <button id="download" disabled>Download JSON</button>
+  <p id="status" role="status">Ready.</p>
+  <pre id="output"></pre>
+  <script type="module">
+    import { npsEnsemble, psnr, ssim } from "/metrics.js";
+
+    let report = null;
+
+    function inputs(size) {
+      const reference = new Float32Array(size * size);
+      const candidate = new Float32Array(size * size);
+      for (let index = 0; index < reference.length; index++) {
+        const value = 100 + 60 * Math.sin(index * 0.013) + 20 * Math.cos(index * 0.071);
+        reference[index] = value;
+        candidate[index] = value + 3 * Math.sin(index * 0.19);
+      }
+      const patches = [];
+      for (let patchIndex = 0; patchIndex < 4; patchIndex++) {
+        const patch = new Float32Array(64 * 64);
+        const start = (32 + (patchIndex % 2) * 64) + (32 + Math.floor(patchIndex / 2) * 64) * size;
+        for (let row = 0; row < 64; row++) {
+          patch.set(candidate.subarray(start + row * size, start + row * size + 64), row * 64);
+        }
+        patches.push(patch);
+      }
+      return { reference, candidate, patches };
+    }
+
+    function measure(operation, repetitions = 5) {
+      operation();
+      const samples = [];
+      for (let index = 0; index < repetitions; index++) {
+        const start = performance.now();
+        operation();
+        samples.push(performance.now() - start);
+      }
+      samples.sort((a, b) => a - b);
+      return { medianMs: samples[Math.floor(samples.length / 2)], samplesMs: samples };
+    }
+
+    document.querySelector("#run").addEventListener("click", async () => {
+      document.querySelector("#status").textContent = "Running...";
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const sizes = {};
+      for (const size of [256, 512, 1024]) {
+        const { reference, candidate, patches } = inputs(size);
+        sizes[size] = {
+          psnr: measure(() => psnr(candidate, reference, { dataRange: 255 })),
+          ssim: measure(() => ssim(candidate, reference, size, size, { dataRange: 255 })),
+          nps: measure(() => npsEnsemble(patches, 64, 1, 1, { hann: true, detrend: "mean" })),
+          heapBytes: performance.memory?.usedJSHeapSize ?? null,
+        };
+      }
+      report = {
+        timestamp: new Date().toISOString(),
+        browser: navigator.userAgent,
+        platform: navigator.platform,
+        hardwareConcurrency: navigator.hardwareConcurrency,
+        deviceMemoryGb: navigator.deviceMemory ?? null,
+        sizes,
+      };
+      document.querySelector("#output").textContent = JSON.stringify(report, null, 2);
+      document.querySelector("#status").textContent = "Complete.";
+      document.querySelector("#download").disabled = false;
+    });
+
+    document.querySelector("#download").addEventListener("click", () => {
+      if (!report) return;
+      const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "viz-toolbox-benchmark.json";
+      link.click();
+      URL.revokeObjectURL(link.href);
+    });
+  </script>
+</body>
+</html>

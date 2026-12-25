@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viz.biailab.com/schema/workspace.schema.json",
+  "title": "viz-toolbox workspace",
+  "description": "An exact-case analysis: identified images, named selections, analyses with their bindings, parameters and numeric results. Display layout is kept apart from results. See docs/protocol.md for coordinate, unit and number conventions.",
+  "type": "object",
+  "required": ["format", "schemaVersion", "software", "images", "selections", "analyses"],
+  "properties": {
+    "format": { "const": "viz-toolbox-workspace" },
+    "schemaVersion": { "const": 1 },
+    "created": { "type": "string", "format": "date-time" },
+    "software": { "$ref": "#/$defs/software" },
+    "images": { "type": "array", "items": { "$ref": "#/$defs/image" } },
+    "selections": { "type": "array", "items": { "$ref": "#/$defs/selection" } },
+    "analyses": { "type": "array", "items": { "$ref": "#/$defs/analysis" } },
+    "layout": { "$ref": "#/$defs/layout" },
+    "migratedFrom": {
+      "type": "object",
+      "description": "Present when the workspace was converted from a single-tool session.",
+      "properties": {
+        "tool": { "type": "string" },
+        "schemaVersion": { "type": "integer" },
+        "version": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9_.-]{1,64}$" },
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "number": {
+      "description": "A finite number, null for NaN or undefined, or the strings inf and -inf.",
+      "oneOf": [
+        { "type": "number" },
+        { "type": "null" },
+        { "enum": ["inf", "-inf"] }
+      ]
+    },
+    "software": {
+      "type": "object",
+      "required": ["name", "runtime", "version", "analysisVersion"],
+      "properties": {
+        "name": { "const": "viz-toolbox" },
+        "runtime": { "enum": ["browser", "python"] },
+        "version": { "type": "string", "description": "Git revision of the browser build, or the Python package version." },
+        "analysisVersion": { "type": "integer", "minimum": 1 },
+        "decoderVersion": { "type": "integer", "minimum": 1 },
+        "userAgent": { "type": "string" },
+        "python": { "type": "string" },
+        "numpy": { "type": "string" }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": ["name", "sha256"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "pixelSpacing": {
+      "type": ["object", "null"],
+      "description": "Physical distance in millimetres between adjacent row centres (row) and adjacent column centres (column).",
+      "required": ["row", "column"],
+      "properties": {
+        "row": { "type": "number", "exclusiveMinimum": 0 },
+        "column": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "valueOffset": {
+      "type": "number",
+      "default": 0,
+      "description": "Added to every decoded value before display and analysis, for example -32768 for signed values stored as unsigned 16-bit."
+    },
+    "image": {
+      "type": "object",
+      "required": ["id", "name", "sha256", "width", "height"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "SHA-256 of the file bytes. For a multi-file series, SHA-256 of the newline-joined source hashes in series order."
+        },
+        "sources": {
+          "type": "array",
+          "description": "Files of a DICOM series in series order. Absent for a single file.",
+          "minItems": 2,
+          "items": { "$ref": "#/$defs/source" }
+        },
+        "frame": { "type": "integer", "minimum": 0, "default": 0 },
+        "frameCount": { "type": "integer", "minimum": 1, "default": 1 },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "unit": { "type": ["string", "null"], "description": "Unit of the decoded values, for example HU. Null when unknown." },
+        "pixelSpacing": { "$ref": "#/$defs/pixelSpacing" },
+        "valueOffset": { "$ref": "#/$defs/valueOffset" },
+        "format": { "type": "string" },
+        "bitDepth": { "type": "integer" },
+        "example": { "type": "boolean", "description": "True for images bundled with the web application." }
+      }
+    },
+    "point": {
+      "type": "array",
+      "prefixItems": [{ "type": "number" }, { "type": "number" }],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "selection": {
+      "type": "object",
+      "required": ["id", "name", "shape"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "shape": { "enum": ["rect", "ellipse", "polygon", "line"] },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "w": { "type": "number", "minimum": 0 },
+        "h": { "type": "number", "minimum": 0 },
+        "points": { "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/point" } },
+        "x0": { "type": "number" },
+        "y0": { "type": "number" },
+        "x1": { "type": "number" },
+        "y1": { "type": "number" },
+        "thickness": { "type": "integer", "minimum": 1 },
+        "color": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "shape": { "enum": ["rect", "ellipse"] } } },
+          "then": { "required": ["x", "y", "w", "h"] }
+        },
+        {
+          "if": { "properties": { "shape": { "const": "polygon" } } },
+          "then": { "required": ["points"] }
+        },
+        {
+          "if": { "properties": { "shape": { "const": "line" } } },
+          "then": { "required": ["x0", "y0", "x1", "y1"] }
+        }
+      ]
+    },
+    "analysis": {
+      "type": "object",
+      "required": ["id", "type", "images", "selections", "parameters"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "type": { "enum": ["quality", "local-quality", "contrast", "statistics", "profile", "nps", "difference", "zoom", "roi-robustness"] },
+        "label": { "type": "string" },
+        "images": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+        "reference": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
+        "selections": {
+          "type": "object",
+          "description": "Role name to selection id, or to a list of ids for roles that accept several selections (nps rois).",
+          "additionalProperties": {
+            "oneOf": [
+              { "$ref": "#/$defs/id" },
+              { "type": "null" },
+              { "type": "array", "items": { "$ref": "#/$defs/id" } }
+            ]
+          }
+        },
+        "parameters": { "type": "object" },
+        "results": { "oneOf": [{ "$ref": "#/$defs/results" }, { "type": "null" }] }
+      }
+    },
+    "results": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["ok", "invalid"] },
+        "message": { "type": "string" },
+        "perImage": {
+          "type": "object",
+          "additionalProperties": { "type": "object" }
+        },
+        "pooled": { "type": "object" },
+        "anchors": {
+          "type": "array",
+          "description": "roi-robustness: one record per audited ROI, with its margins over the translation grid.",
+          "items": { "type": "object" }
+        },
+        "summary": { "type": "object", "description": "roi-robustness: counts per status and the reversal share." }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "description": "Display only. Never used to compute results.",
+      "properties": {
+        "panels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["analysis"],
+            "properties": {
+              "analysis": { "$ref": "#/$defs/id" },
+              "pinned": { "type": "boolean" },
+              "collapsed": { "type": "boolean" },
+              "logScale": { "type": "boolean" },
+              "display": {
+                "type": "object",
+                "description": "Plot and figure settings of one panel.",
+                "properties": {
+                  "overlay": { "type": "boolean", "description": "Local SSIM colors blended over the displayed image." },
+                  "markWorst": { "type": "boolean", "description": "Outline the lowest-scoring local SSIM window." },
+                  "inset": { "type": "number", "minimum": 0, "description": "Inset magnification in PSNR/SSIM and contrast figures; 0 hides the inset." },
+                  "percent": { "type": "boolean", "description": "Histogram counts as a percentage of ROI pixels." },
+                  "skipLowBins": { "type": "integer", "minimum": 0, "description": "Histogram bins hidden from the start of the plot." },
+                  "normalize": { "type": "boolean", "description": "Profiles scaled to 0 to 1 per image." },
+                  "subtract": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }], "description": "Image whose profile is subtracted from the others." }
+                }
+              }
+            }
+          }
+        },
+        "activeImage": { "$ref": "#/$defs/id" },
+        "viewer": {
+          "type": "object",
+          "properties": {
+            "mode": { "enum": ["single", "grid"] },
+            "columns": { "type": "integer", "minimum": 0, "description": "0 chooses the column count automatically." }
+          }
+        },
+        "referenceImage": { "$ref": "#/$defs/id", "description": "Default reference for new panels." },
+        "window": {
+          "type": "object",
+          "properties": {
+            "preset": { "type": "string" },
+            "level": { "type": ["number", "null"] },
+            "width": { "type": ["number", "null"] }
+          }
+        }
+      }
+    }
+  }
+}

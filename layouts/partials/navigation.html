@@ -1,0 +1,18 @@
+{{ $links := slice
+  (dict "url" "/" "label" "Workspace")
+  (dict "url" "/methods/" "label" "Methods")
+  (dict "url" "/sessions/" "label" "Sharing")
+}}
+<header class="site-header">
+  <div class="site-header-inner">
+    <div class="brand">
+      <img src="/icon.svg" alt="">
+      <span>{{ .Site.Title }}</span>
+    </div>
+    <nav class="nav">
+      {{ range $links }}
+        <a href="{{ .url }}"{{ if eq $.RelPermalink .url }} aria-current="page"{{ end }}>{{ .label }}</a>
+      {{ end }}
+    </nav>
+  </div>
+</header>
