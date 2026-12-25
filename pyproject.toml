@@ -47,6 +47,9 @@ Issues = "https://github.com/itu-biai/viz-toolbox/issues"
 [project.scripts]
 viz-toolbox = "viz_toolbox.cli:main"
 
+[tool.hatch.build.targets.sdist]
+exclude = ["docs/videos"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/viz_toolbox"]
 
