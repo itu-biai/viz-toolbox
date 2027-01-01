@@ -194,3 +194,16 @@ autosave disabled. Closing that tab discards the session. The saved workspace
 in a regular tab stays intact. Exports and shared links still contain metadata.
 When copying a link, choose whether to replace local image names, source names,
 selection names and panel labels. Check IDs and other metadata before sharing.
+
+## Comparing and composing
+
+In single image mode, choose **Split** or **Blink** and a second image. Split
+keeps the active image on the left. Blink switches every 800 ms and labels the
+visible image. Choose **Compare** to stop. Use **Link slice indices** to step
+equal length, compatible stacks together with the slider. Indices assume
+registered volumes with the same ordering. Check alignment before comparing.
+
+**Compose figure** offers editable captions, inclusion checkboxes, columns,
+ROI outlines, an inset of the selected ROI and horizontal scale bars in mm
+when calibrated. A current Difference panel can provide the maps and shared
+colorbar. Inspect the preview and download the 300 DPI PNG.

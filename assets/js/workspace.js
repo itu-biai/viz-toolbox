@@ -1,3 +1,5 @@
+import { comparisonControls, linkedStacks } from "./comparison.js";
+import { openComposer } from "./composer.js";
 import { geometryEditor, selectionHistory } from "./selection-editor.js";
 import {
   autoWindowRange,
@@ -543,9 +545,24 @@ function imageChanged(image) {
   draw();
 }
 
-async function setFrame(image, frame) {
-  if (!image.loadFrame || frame === image.frame) return;
-  const decoded = await image.loadFrame(frame);
+function setFrame(image, frame) {
+  if (!image?.loadFrame) return;
+  try {
+    const targets = $("#linkSlices").checked
+      ? linkedStacks(state.images)
+      : [image];
+    const changes = targets.filter((target) => target.frame !== frame).map(
+      (target) => [target, target.loadFrame(frame)],
+    );
+    for (const [target, decoded] of changes) applyFrame(target, frame, decoded);
+  } catch (error) {
+    $("#linkSlices").checked = false;
+    renderImages();
+    throw error;
+  }
+}
+
+function applyFrame(image, frame, decoded) {
   image.frame = frame;
   image.storedData = decoded.data;
   applyValueOffset(image);
@@ -564,6 +581,10 @@ async function setFrame(image, frame) {
 /* ---------- sidebar ---------- */
 
 function renderImages() {
+  $("#compareTools").hidden = state.images.length < 2;
+  $("#linkControl").hidden = state.images.filter((i) => i.loadFrame).length < 2;
+  if ($("#linkControl").hidden) $("#linkSlices").checked = false;
+  comparison.sync();
   const list = $("#imageList");
   list.replaceChildren();
   for (const image of state.images) {
@@ -921,6 +942,7 @@ let polygonDraft = null;
 let drag = null;
 let spaceHeld = false;
 
+const comparison = comparisonControls(state, activeImage, draw, setStatus);
 function resizeViewer() {
   const rect = viewer.getBoundingClientRect();
   const ratio = globalThis.devicePixelRatio || 1;
@@ -1135,6 +1157,7 @@ function drawTile(context, tile, grid, options) {
     image.width * state.view.scale,
     image.height * state.view.scale,
   );
+  if (!grid) comparison.paint(context, tile);
   const shapes = [...state.selections];
   if (draft) shapes.push(draft);
   if (polygonDraft) shapes.push({ ...polygonDraft, open: true });
@@ -1162,7 +1185,13 @@ function drawTile(context, tile, grid, options) {
     }
   }
   if (options.lens && state.lens.enabled && state.lens.point) {
-    drawLens(context, image);
+    drawLens(
+      context,
+      comparison.visibleImage(
+        image,
+        toScreen(state.lens.point.x, state.lens.point.y)[0] / viewerSize.width,
+      ),
+    );
   }
   if (grid) {
     context.font = "12px ui-sans-serif, system-ui";
@@ -1232,6 +1261,7 @@ function setViewerMode(mode, columns = state.viewer.columns) {
   $("#gridToggle").setAttribute("aria-pressed", String(grid));
   $("#gridColumns").hidden = !grid;
   $("#gridColumns").value = String(columns);
+  comparison.sync();
   fitView();
   draw();
 }
@@ -1251,7 +1281,10 @@ function setTool(tool) {
 }
 
 function updateReadout(point) {
-  const image = point.tile?.image ?? activeImage();
+  const image = comparison.visibleImage(
+    point.tile?.image ?? activeImage(),
+    toScreen(point.x, point.y)[0] / viewerSize.width,
+  );
   if (!image) return;
   const column = Math.floor(point.x);
   const row = Math.floor(point.y);
@@ -4151,6 +4184,22 @@ $("#lensFactor").addEventListener(
 );
 $("#exportViewer").addEventListener("click", () => guarded(exportViewer));
 $("#copyLink").addEventListener("click", () => guarded(copyShareLink));
+$("#compose").onclick = () =>
+  guarded(() =>
+    openComposer(state, annotatedImage, differenceCanvases, drawColorbar)
+  );
+$("#linkSlices").onchange = () =>
+  guarded(() => {
+    if ($("#linkSlices").checked) {
+      const image = activeImage()?.loadFrame
+        ? activeImage()
+        : state.images.find((i) => i.loadFrame);
+      setFrame(image, image.frame);
+      setStatus(
+        "Linked by slice index. Check that the volumes are registered.",
+      );
+    }
+  });
 $("#frameSlider").addEventListener(
   "input",
   (event) => guarded(() => setFrame(activeImage(), Number(event.target.value))),

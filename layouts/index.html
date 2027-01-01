@@ -83,8 +83,16 @@
           <button id="zoomOut" type="button" class="tool" title="Zoom out (-)">−</button>
           <button id="zoomFit" type="button" class="tool" title="Fit (0)">Fit</button>
           <button id="zoomIn" type="button" class="tool" title="Zoom in (+)">+</button>
-          <button id="exportViewer" type="button" class="tool" title="Save the viewer as a 300 DPI PNG">PNG</button>
+          <button id="compose" type="button" class="tool">Compose figure</button>
+        <button id="exportViewer" type="button" class="tool" title="Save the viewer as a 300 DPI PNG">PNG</button>
         </span>
+      </div>
+      <div class="viewer-toolbar" id="compareTools" hidden>
+        <select class="input" id="compareMode" aria-label="Compare images"><option value="off">Compare</option><option value="split">Split</option><option value="blink">Blink</option></select>
+        <select class="input image-picker" id="compareImage" aria-label="Second image" hidden></select>
+        <input type="range" min="0" max="100" value="50" id="split" aria-label="Split position" hidden>
+        <span id="blinkLabel" hidden></span>
+        <label id="linkControl" hidden><input type="checkbox" id="linkSlices"> Link slice indices</label>
       </div>
       <div id="viewerWrap" class="viewer-wrap">
         <canvas id="viewer" tabindex="0" aria-label="Image viewer. Use the shape tools to draw selections." class="viewer-canvas"></canvas>
@@ -101,6 +109,21 @@
       <div id="panels" class="panel-stack"></div>
     </section>
   </div>
+<dialog id="composer" aria-label="Compose figure">
+    <form>
+      <div class="item-row"><h2>Compose figure</h2><button type="button" class="tool" onclick="this.closest('dialog').close()">Close</button></div>
+      <div class="viewer-toolbar">
+        <select class="input" name="source" aria-label="Source"></select>
+        <label>Columns <select class="input" name="columns"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+        <label>Scale (mm) <input type="number" class="input input-tiny" name="scale" min="0" step="any" placeholder="Off"></label>
+        <label><input type="checkbox" name="outlines" checked> ROIs</label>
+        <label>Inset <select name="inset" class="input"><option value="0">Off</option><option value="2">2×</option><option value="4">4×</option></select></label>
+      </div>
+      <div class="captions"></div>
+      <div class="proof" role="status"></div>
+      <button id="saveFigure" class="btn btn-accent" type="button">Download 300 DPI PNG</button>
+    </form>
+  </dialog>
 </main>
 {{ end }}
 

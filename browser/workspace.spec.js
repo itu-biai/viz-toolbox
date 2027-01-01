@@ -92,3 +92,37 @@ test("manual spacing survives export and reload, private tab stays empty", async
     column: .8,
   });
 });
+
+test("split, blink and print figure", async ({ page }) => {
+  await load(page);
+  const canvas = page.locator("#viewer");
+  const original = await canvas.evaluate((c) => c.toDataURL());
+  await page.selectOption("#compareMode", "split");
+  await expect(page.locator("#split")).toBeVisible();
+  expect(await canvas.evaluate((c) => c.toDataURL()) === original).toBe(false);
+  await page.selectOption("#compareMode", "blink");
+  await expect(page.locator("#blinkLabel")).toHaveText("BM3D.png");
+  await page.selectOption("#compareMode", "off");
+  await page.locator("#compose").click();
+  await page.locator(".captions input.input").first().fill("Reference");
+  await page.selectOption("[name=columns]", "3");
+  await expect(page.locator(".proof canvas")).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.locator("#saveFigure").click();
+  expect((await download).suggestedFilename()).toBe("figure.png");
+});
+test("linked DICOM frames follow the slider", async ({ page }) => {
+  const buffer = require("node:fs").readFileSync(
+    "tests/fixtures/dicom/enhanced_ct.dcm",
+  );
+  await page.locator("#imageInput").setInputFiles(
+    ["a.dcm", "b.dcm"].map((name) => ({
+      name,
+      mimeType: "application/dicom",
+      buffer,
+    })),
+  );
+  await page.locator("#linkSlices").check();
+  await page.locator("#frameSlider").press("End");
+  expect((await state(page)).images.map((i) => i.frame)).toEqual([2, 2]);
+});

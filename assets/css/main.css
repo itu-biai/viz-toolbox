@@ -330,3 +330,17 @@ legend.panel-title { padding: 0 0.5rem; }
 .geometry-editor button { grid-column: 1 / -1; }
 .action-status { flex-basis: 100%; white-space: normal; text-align: left; }
 .storage-label { color: var(--accent-text); font-size: .78rem; }
+
+#compareTools { font-size: .8rem; gap: .5rem; }
+#split { flex: 1; min-width: 6rem; }
+#blinkLabel { overflow-wrap: anywhere; color: var(--accent-text); }
+.workspace dialog { width: min(54rem, 94vw); background: #0f172a; color: var(--text); border: 1px solid var(--border-strong); border-radius: .75rem; padding: 1rem; }
+.workspace dialog::backdrop { background: #020617cc; }
+.workspace dialog .item-row { justify-content: space-between; }
+.workspace dialog h2 { font-size: 1rem; }
+.workspace dialog .viewer-toolbar { padding-inline: 0; gap: .75rem; font-size: .8rem; }
+.captions { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(14rem,100%),1fr)); gap: .35rem; margin-block: .75rem; }
+.captions label { display: flex; align-items: center; gap: .4rem; }
+.captions input.input { min-width: 0; flex: 1; font-size: .8rem; }
+.proof { margin: .75rem auto; color: #fcd34d; }
+.proof canvas { max-height: 55vh; max-width: 100%; margin: auto; }
