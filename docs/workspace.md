@@ -180,3 +180,17 @@ stored. If the restore fails, or the previous one never finished, the saved
 copy is discarded and the page starts empty. **New workspace** clears the
 workspace and the saved copy. A shared link takes precedence over the saved
 copy.
+
+## Editing and storage
+
+Select a shape to edit its native coordinates in the sidebar. Choose **Apply
+pixels** to commit the edit. **Undo** and **Redo** keep the last 50 selection
+changes in memory. Use Ctrl or Cmd with Z, adding Shift to redo. Enter both
+spacing values for files without calibrated spacing. Protocols retain manual
+spacing as a fallback when a case has no spacing metadata.
+
+**Open private session** opens a fresh tab with local file caching and workspace
+autosave disabled. Closing that tab discards the session. The saved workspace
+in a regular tab stays intact. Exports and shared links still contain metadata.
+When copying a link, choose whether to replace local image names, source names,
+selection names and panel labels. Check IDs and other metadata before sharing.

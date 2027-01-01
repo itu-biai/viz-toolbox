@@ -72,10 +72,23 @@ def _bundle(args):
     output = Path(args.output)
     (output / "images").mkdir(parents=True, exist_ok=True)
     locator = ImageLocator(args.images)
+    names = {}
     for record in workspace["images"]:
         sources = record.get("sources") or [record]
         for source in sources:
-            shutil.copy2(locator.find(source["name"], source["sha256"]), output / "images" / source["name"])
+            name = Path(source["name"]).name
+            digest = source["sha256"]
+            if name in ("", ".", ".."):
+                raise WorkspaceError("Each bundled file needs a filename.")
+            if name.casefold() in names and names[name.casefold()] != digest:
+                name = f"{digest}_{name}"
+            names[name.casefold()] = digest
+            destination = output / "images" / name
+            if destination.exists():
+                if locator.hash_of(destination) != digest:
+                    raise WorkspaceError(f"Bundle already contains a different {name}.")
+                continue
+            shutil.copy2(locator.find(source["name"], digest), destination)
     name = Path(args.workspace).name
     write_json(workspace, output / name)
     (output / "README.txt").write_text(BUNDLE_README.format(workspace=name), encoding="utf-8")

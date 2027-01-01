@@ -62,6 +62,10 @@ function extractPatches(image) {
 
 function recordError(metric, actual, reference) {
   const absolute = Math.abs(actual - reference);
+  if (
+    !Number.isFinite(absolute) ||
+    absolute > 1e-5 * Math.max(1, Math.abs(reference))
+  ) throw new Error(`${metric} outside tolerance: ${actual} vs ${reference}`);
   const relative = absolute / Math.max(Math.abs(reference), 1e-12);
   const previous = errors[metric] ?? { absolute: 0, relative: 0 };
   errors[metric] = {

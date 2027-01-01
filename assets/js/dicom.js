@@ -315,7 +315,7 @@ export async function parseDicom(bytes) {
     offset = header.start + header.length;
   }
   const syntaxElement = meta.get(tags.transferSyntax);
-  let transferSyntax = syntaxElement
+  const transferSyntax = syntaxElement
     ? ascii(bytes, syntaxElement.start, syntaxElement.length).replace(
       /[\0 ]+$/,
       "",

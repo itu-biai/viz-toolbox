@@ -322,3 +322,11 @@ legend.panel-title { padding: 0 0.5rem; }
 .export-row { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .difference-view { display: flex; flex-direction: column; gap: 0.5rem; }
 .analysis-note { font-size: 0.75rem; color: var(--faint); }
+
+.selection-item { flex-wrap: wrap; }
+.geometry-editor { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; width: 100%; }
+.geometry-editor label { display: flex; align-items: center; gap: .35rem; font-family: var(--font-mono); }
+.geometry-editor input { width: 100%; min-width: 0; }
+.geometry-editor button { grid-column: 1 / -1; }
+.action-status { flex-basis: 100%; white-space: normal; text-align: left; }
+.storage-label { color: var(--accent-text); font-size: .78rem; }

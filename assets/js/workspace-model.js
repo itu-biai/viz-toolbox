@@ -489,6 +489,10 @@ export function workspaceToProtocol(workspace, name = "Protocol") {
     {
       id: roleIdFor(image.name, taken),
       pattern: image.sources ? `${image.name}/*` : image.name,
+      ...(image.pixelSpacing &&
+          (image.manualSpacing || image.format !== "DICOM")
+        ? { pixelSpacing: { ...image.pixelSpacing } }
+        : {}),
       ...(image.frame ? { frame: image.frame } : {}),
       ...(image.valueOffset ? { valueOffset: image.valueOffset } : {}),
     },

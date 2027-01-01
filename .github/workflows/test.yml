@@ -12,7 +12,15 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: make test
+      - uses: peaceiris/actions-hugo@v3
+        with:
+          extended: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: make check test-browser
 
   python:
     runs-on: ubuntu-latest

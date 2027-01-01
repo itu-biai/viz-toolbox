@@ -11,3 +11,6 @@ dist/
 .pytest_cache/
 resources/
 .claude/
+
+test-results/
+playwright-report/

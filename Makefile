@@ -24,7 +24,7 @@ format: ## Format JS and content files
 
 .PHONY: lint
 lint: ## Run linter
-	@echo "No linter configured"
+	deno lint assets/js/
 
 .PHONY: test
 test: ## Run tests
@@ -65,7 +65,12 @@ validate: ## Regenerate the example metric agreement report
 	deno run --allow-read --allow-write validation/compare.js /tmp/viz-toolbox-validation validation/report.md
 
 .PHONY: check
-check: format lint test ## Run format, lint, and test
+check: lint test ## Check format, lint, and test
+	deno fmt --check assets/js/ content/
+
+.PHONY: test-browser
+test-browser: build ## Run Chromium workspace tests
+	npx playwright test
 
 .PHONY: ci
 ci: check build ## Run all checks then build

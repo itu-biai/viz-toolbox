@@ -12,6 +12,8 @@
     <button id="exportProtocol" type="button" class="btn">Export protocol</button>
     <button id="exportMethods" type="button" class="btn">Export methods</button>
     <button id="copyLink" type="button" class="btn" title="Copy a link that reopens this workspace. Pixels stay on this device.">Copy link</button>
+    <a id="privateSession" class="btn" href="?private" target="_blank" rel="noopener">Open private session</a>
+    <span class="storage-label" id="storage">Autosave includes local files</span>
     <input id="imageInput" type="file" multiple hidden accept="image/*,.dcm,.dicom,.tif,.tiff">
     <input id="workspaceInput" type="file" hidden accept=".json,application/json">
     <input id="reopenInput" type="file" multiple hidden accept="image/*,.dcm,.dicom,.tif,.tiff">
@@ -26,7 +28,7 @@
         <ul id="imageList" class="item-list"></ul>
       </section>
       <section class="panel panel-compact">
-        <h2 class="panel-title">Selections</h2>
+        <h2 class="panel-title spread">Selections <span><button class="tool" id="undo" title="Undo selection edit (Ctrl+Z)">Undo</button> <button class="tool" id="redo" title="Redo selection edit (Ctrl+Shift+Z)">Redo</button></span></h2>
         <ul id="selectionList" class="item-list"></ul>
         <p class="empty-note">Draw on the viewer with a shape tool. Selections are shared by every panel.</p>
       </section>

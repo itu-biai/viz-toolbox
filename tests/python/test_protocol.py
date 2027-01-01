@@ -65,3 +65,22 @@ def test_robustness_results_become_long_rows():
     assert ["case1", "r", "roi-robustness", "roi1", "status", "reversed"] in rows
     assert ["case1", "r", "roi-robustness", "roi2", "x", 9] in rows
     assert not any(row[4] == "margins" for row in rows)
+
+
+def test_same_named_files_survive_bundle(tmp_path):
+    from viz_toolbox.io import read_image
+    from viz_toolbox.workspace import software_record, write_json
+
+    records = []
+    for index in range(2):
+        path = tmp_path / "input" / str(index) / "slice.tif"
+        path.parent.mkdir(parents=True)
+        tifffile.imwrite(path, np.full((8, 8), index, dtype=np.float32))
+        records.append(read_image(path, str(index)).record())
+    workspace = dict(format="viz-toolbox-workspace", schemaVersion=1, software=software_record(),
+                     images=records, selections=[], analyses=[])
+    source = tmp_path / "case.json"
+    write_json(workspace, source)
+    assert main(["bundle", str(source), "--images", str(tmp_path / "input"),
+                 "--output", str(tmp_path / "bundle")]) == 0
+    assert replay(workspace, [tmp_path / "bundle/images"])[1] == []

@@ -1,3 +1,4 @@
+import { geometryEditor, selectionHistory } from "./selection-editor.js";
 import {
   autoWindowRange,
   decodedRange,
@@ -78,6 +79,12 @@ const SHAPE_NAMES = {
 
 const $ = (selector) => document.querySelector(selector);
 const root = $("#workspace");
+const privateSession = new URLSearchParams(location.search).has("private");
+if (privateSession) {
+  $("#privateSession").hidden = true;
+  $("#storage").textContent = "Private session · autosave off";
+  $("#newWorkspace").title = "Clear this private session";
+}
 const runner = new AnalysisRunner(root.dataset.worker);
 
 const state = {
@@ -96,7 +103,12 @@ const state = {
   counters: { image: 1, selection: 1, analysis: 1 },
 };
 
-/* ---------- small helpers ---------- */
+const edits = selectionHistory(state, () => {
+  renderSelections();
+  renderPanelBindings();
+  draw();
+  computeAll();
+});
 
 function element(tag, className = "", text = "") {
   const node = document.createElement(tag);
@@ -145,6 +157,7 @@ function dateStamp() {
 }
 
 function keepInCache(hash, file) {
+  if (privateSession) return;
   persistence.decoding.add(hash);
   cacheFile(hash, file).catch((error) =>
     console.warn(`Could not cache ${file.name}:`, error)
@@ -269,6 +282,9 @@ function imageRecord(image) {
     frameCount: image.frameCount,
   };
   if (image.sources) record.sources = image.sources;
+  if (image.pixelSpacing && !image.meta.pixelSpacing) {
+    record.manualSpacing = true;
+  }
   if (image.example) record.example = true;
   if (image.valueOffset) record.valueOffset = image.valueOffset;
   return record;
@@ -500,10 +516,10 @@ function removeImage(id) {
   if (state.referenceId === id) state.referenceId = state.images[0]?.id ?? null;
   for (const panel of state.panels) {
     const analysis = panel.analysis;
-    const before = analysis.images.length + (analysis.reference === id ? 1 : 0);
+    const affected = analysis.images.includes(id) || analysis.reference === id;
     analysis.images = analysis.images.filter((item) => item !== id);
     if (analysis.reference === id) analysis.reference = null;
-    if (analysis.images.length + (analysis.reference ? 1 : 0) !== before) {
+    if (affected) {
       schedule(panel);
     }
   }
@@ -604,11 +620,16 @@ function renderImages() {
       input.placeholder = axis;
       input.title = `${axis === "row" ? "Row" : "Column"} spacing in mm`;
       input.value = image.pixelSpacing?.[axis] ?? "";
+      input.disabled = Boolean(image.meta.pixelSpacing);
       input.addEventListener("change", () => {
         const row = Number(spacing.querySelector('[placeholder="row"]').value);
         const column = Number(
           spacing.querySelector('[placeholder="column"]').value,
         );
+        if ((row > 0) !== (column > 0)) {
+          setStatus("Enter both spacings, or clear both to remove spacing.");
+          return;
+        }
         image.pixelSpacing = row > 0 && column > 0 ? { row, column } : null;
         imageChanged(image);
       });
@@ -728,6 +749,7 @@ function renderSelections() {
       () => setActiveSelection(selection.id, false),
     );
     name.addEventListener("change", () => {
+      edits.record();
       selection.name = name.value.trim() || selection.name;
       renderPanelBindings();
       draw();
@@ -742,6 +764,13 @@ function renderSelections() {
     remove.title = `Delete ${selection.name}`;
     remove.addEventListener("click", () => removeSelection(selection.id));
     item.append(dot, name, info, remove);
+    if (active) {
+      item.append(geometryEditor(selection, (geometry) => {
+        edits.record();
+        Object.assign(selection, geometry);
+        selectionChanged(selection);
+      }));
+    }
     list.append(item);
   }
 }
@@ -761,6 +790,7 @@ function roleAccepts(role, selection) {
 }
 
 function addSelection(shape, geometry) {
+  edits.record();
   const count = state.selections.filter((item) => item.shape === shape).length +
     1;
   const selection = {
@@ -808,6 +838,7 @@ function selectionChanged(selection) {
 }
 
 function removeSelection(id) {
+  edits.record();
   state.selections = state.selections.filter((item) => item.id !== id);
   if (state.activeSelectionId === id) state.activeSelectionId = null;
   for (const panel of state.panels) {
@@ -1340,6 +1371,7 @@ viewer.addEventListener("pointermove", (event) => {
     state.view.x = drag.view.x + event.clientX - drag.startX;
     state.view.y = drag.view.y + event.clientY - drag.startY;
   } else if (drag.kind === "move") {
+    if (!drag.moved) edits.record();
     translateSelection(
       drag.selection,
       point.x - drag.last.x,
@@ -1435,6 +1467,14 @@ function typingTarget(target) {
 
 document.addEventListener("keydown", (event) => {
   if (
+    !typingTarget(event.target) && (event.ctrlKey || event.metaKey) &&
+    event.key.toLowerCase() === "z"
+  ) {
+    event.preventDefault();
+    if (!drag) $(event.shiftKey ? "#redo" : "#undo").click();
+    return;
+  }
+  if (
     typingTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey
   ) return;
   const tools = {
@@ -1486,6 +1526,7 @@ document.addEventListener("keydown", (event) => {
       ArrowDown: [0, step],
     }[event.key];
     const selection = selectionById(state.activeSelectionId);
+    edits.record();
     translateSelection(selection, ...delta);
     selectionChanged(selection);
   }
@@ -2054,11 +2095,12 @@ function buildParameters(panel) {
       );
       break;
     case "nps": {
+      const draftSpacing = { ...parameters.pixelSpacing };
       const spacing = (axis) =>
         numberControl(parameters.pixelSpacing?.[axis], (value) => {
-          const next = { ...(parameters.pixelSpacing ?? {}), [axis]: value };
+          const next = Object.assign(draftSpacing, { [axis]: value });
           update({
-            pixelSpacing: next.row > 0 && next.column > 0 ? next : null,
+            pixelSpacing: next.row > 0 && next.column > 0 ? { ...next } : null,
           });
         }, { min: "0", placeholder: axis });
       controls.push(
@@ -3624,6 +3666,8 @@ function buildWorkspace() {
 }
 
 function clearWorkspace() {
+  edits.reset();
+  drag = draft = polygonDraft = null;
   for (const panel of [...state.panels]) closePanel(panel);
   for (const image of state.images) runner.dropImage(image.id);
   state.images = [];
@@ -3836,7 +3880,24 @@ async function finishImport() {
 }
 
 async function copyShareLink() {
-  const packed = await encodeWorkspaceLink(buildWorkspace());
+  const workspace = buildWorkspace();
+  if (
+    workspace.images.some((image) => !image.example) &&
+    confirm(
+      "Replace local filenames, selection names and panel labels in this link? Hashes and IDs remain visible. Cancel keeps all names.",
+    )
+  ) {
+    workspace.images.forEach((image, i) => {
+      if (!image.example) image.name = "Image " + (i + 1);
+      image.sources = image.sources?.map(({ sha256 }, j) => ({
+        name: "Slice " + (j + 1),
+        sha256,
+      }));
+    });
+    workspace.selections.forEach((s, i) => s.name = "Selection " + (i + 1));
+    for (const analysis of workspace.analyses) delete analysis.label;
+  }
+  const packed = await encodeWorkspaceLink(workspace);
   const link = `${location.origin}${location.pathname}#w=${packed}`;
   await navigator.clipboard.writeText(link);
   const local = state.images.filter((image) => !image.example).length;
@@ -3904,7 +3965,7 @@ function cachedHashes(workspace) {
 }
 
 async function persistWorkspace() {
-  if (persistence.restoring || state.pendingImport) return;
+  if (privateSession || persistence.restoring || state.pendingImport) return;
   let workspace;
   try {
     workspace = buildWorkspace();
@@ -3979,7 +4040,7 @@ async function newWorkspace() {
   state.pendingImport = null;
   $("#reopenImages").hidden = true;
   persistence.snapshot = null;
-  await clearCache();
+  if (!privateSession) await clearCache();
   setStatus("Started a new workspace.");
 }
 
@@ -4139,7 +4200,7 @@ if (location.hash.startsWith(LINK_PREFIX)) {
   const packed = location.hash.slice(LINK_PREFIX.length);
   history.replaceState(null, "", location.pathname + location.search);
   guarded(async () => importWorkspace(await decodeWorkspaceLink(packed)));
-} else {
+} else if (!privateSession) {
   guarded(restoreLastWorkspace);
 }
 
