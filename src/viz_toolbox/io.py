@@ -130,7 +130,8 @@ def read_image(path, image_id=None, frame=0):
     path = Path(path)
     if path.is_dir():
         return read_dicom_series(sorted(p for p in path.iterdir() if p.is_file()), image_id, frame, path.name)
-    head = path.read_bytes()[:132]
+    with path.open("rb") as handle:
+        head = handle.read(132)
     if _is_dicom(path, head):
         from .dicom import read_dicom
 

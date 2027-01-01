@@ -7,6 +7,8 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .cohort import write_summary, write_table
+from .dicom import read_dicom
 from .geometry import resolve_selection
 from .io import read_image
 from .workspace import (
@@ -116,7 +118,22 @@ def scalar_rows(case, workspace):
     return rows
 
 
-def run_protocol(protocol, cases, output):
+def load_frame(image, path, index, role):
+    """Update a verified stack without rehashing the series on each slice."""
+    if image.sources:
+        path = Path(path) / image.sources[index]["name"]
+    frame = read_dicom(path, 0 if image.sources else index)
+    if frame["data"].shape != image.data.shape:
+        raise WorkspaceError(f"{image.name}: frame dimensions changed.")
+    image.frame = index
+    image.data = frame["data"]
+    image.unit = frame["unit"]
+    image.bit_depth = frame["bit_depth"]
+    image.pixel_spacing = frame["pixel_spacing"] or role.get("pixelSpacing")
+    image.apply_value_offset(image.value_offset)
+
+
+def run_protocol(protocol, cases, output, *, all_frames=False):
     """Run a protocol over [(case, bindings)] and write workspaces, a CSV and a run record."""
     validate_protocol(protocol)
     output = Path(output)
@@ -126,25 +143,45 @@ def run_protocol(protocol, cases, output):
         "protocolSha256": hashlib.sha256(json.dumps(protocol, sort_keys=True).encode()).hexdigest(),
         "software": software_record(),
         "started": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "allFrames": all_frames,
         "cases": [],
     }
     for case, bindings in cases:
-        images = load_case_images(protocol, bindings)
-        workspace = compute(instantiate(protocol, images), images)
-        path = output / "cases" / f"{case}.workspace.json"
-        write_json(workspace, path)
-        rows += scalar_rows(case, encode_numbers(workspace))
+        if not case or Path(case).name != case or case in (".", ".."):
+            raise WorkspaceError("Case names must be single directory names.")
+        initial = {key: {**value, "frame": 0} for key, value in bindings.items()} if all_frames else bindings
+        images = load_case_images(protocol, initial)
+        counts = {image.frame_count for image in images.values()}
+        if all_frames and len(counts) != 1:
+            raise WorkspaceError(f"Case {case}: all roles must have equal frame counts.")
+        folder = output / "cases"
+        if all_frames:
+            folder /= case
+            folder.mkdir(exist_ok=True)
+        paths = []
+        for index in range(next(iter(counts)) if all_frames else 1):
+            if index:
+                for role in protocol["roles"]:
+                    key = role["id"]
+                    load_frame(images[key], bindings[key]["path"], index, role)
+            workspace = compute(instantiate(protocol, images), images)
+            name = f"{index:05d}" if all_frames else case
+            path = folder / f"{name}.workspace.json"
+            write_json(workspace, path)
+            paths.append(str(path.relative_to(output)))
+            for row in scalar_rows(case, encode_numbers(workspace)):
+                rows.append([case, index, *row[1:]])
         record["cases"].append({
             "case": case,
-            "workspace": str(path.relative_to(output)),
+            **({"workspaces": paths} if all_frames else {"workspace": paths[0]}),
             "images": {
                 role: {"path": str(binding["path"]), "sha256": images[role].sha256}
                 for role, binding in bindings.items()
             },
         })
-    with (output / "results.csv").open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(["case", "analysis", "type", "image", "metric", "value"])
-        writer.writerows(rows)
+    header = ["case", "frame", "analysis", "type", "image", "metric", "value"]
+    write_table(output / "results.csv", header if all_frames else header[:1] + header[2:],
+                rows if all_frames else ([row[0], *row[2:]] for row in rows))
+    write_summary(output, rows)
     write_json(record, output / "run.json")
     return record

@@ -47,7 +47,8 @@ DEFAULT_PARAMETERS = {
     },
 }
 
-NEEDS_REFERENCE = {"quality", "local-quality", "difference", "roi-robustness"}
+DEFAULT_PARAMETERS["masked-statistics"] = DEFAULT_PARAMETERS["statistics"]
+NEEDS_REFERENCE = {"masked-statistics", "quality", "local-quality", "difference", "roi-robustness"}
 
 
 class InvalidAnalysis(ValueError):
@@ -233,6 +234,11 @@ def _statistics(images, reference, selections, bindings, parameters):
     for image in images:
         height, width = image.data.shape
         raster = rasterize(roi, width, height) if roi else _full_raster(image)
+        if reference is not None:
+            if image.id == reference.id:
+                raise InvalidAnalysis("Exclude the mask from measured images.")
+            mask = raster.region(reference.data)
+            raster.mask &= np.isfinite(mask) & (mask != 0)
         samples.append(masked_values(channel_data(image, channel), raster))
     setting = parameters["range"]
     if setting["mode"] == "fixed":
@@ -489,6 +495,7 @@ RUNNERS = {
     "quality": _quality,
     "contrast": _contrast,
     "statistics": _statistics,
+    "masked-statistics": _statistics,
     "profile": _profile,
     "nps": _nps,
     "difference": _difference,

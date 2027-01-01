@@ -1,3 +1,4 @@
+import { measureSlices } from "./volume.js";
 import { comparisonControls, linkedStacks } from "./comparison.js";
 import { openComposer } from "./composer.js";
 import { geometryEditor, selectionHistory } from "./selection-editor.js";
@@ -1639,6 +1640,7 @@ const DISPLAY_DEFAULTS = {
   quality: { inset: 2 },
   "local-quality": { overlay: false, markWorst: true },
   contrast: { inset: 2 },
+  "masked-statistics": { percent: false, skipLowBins: 0 },
   statistics: { percent: false, skipLowBins: 0 },
   profile: { normalize: false, subtract: null },
   "roi-robustness": { anchor: 0 },
@@ -1676,7 +1678,11 @@ function defaultBindings(type) {
 
 function addPanel(type, analysis = null, layout = {}) {
   const spec = ANALYSIS_TYPES[type];
-  const reference = spec.needsReference ? state.referenceId : null;
+  const reference = type === "masked-statistics"
+    ? state.images.at(-1)?.id ?? null
+    : spec.needsReference
+    ? state.referenceId
+    : null;
   const record = analysis ?? {
     id: nextId("analysis", state.panels.map((panel) => panel.analysis)),
     type,
@@ -2036,6 +2042,7 @@ function buildParameters(panel) {
     case "contrast":
       controls.push(insetControl());
       break;
+    case "masked-statistics":
     case "statistics": {
       const min = numberControl(
         parameters.range.min,
@@ -2295,7 +2302,7 @@ function renderBindings(panel) {
   if (spec.needsReference) {
     rows.push(
       labelled(
-        "Reference",
+        analysis.type === "masked-statistics" ? "Mask (nonzero)" : "Reference",
         selectControl(
           [
             ["", "Choose…"],
@@ -2303,7 +2310,15 @@ function renderBindings(panel) {
           ],
           analysis.reference,
           (value) => {
+            if (analysis.type === "masked-statistics") {
+              analysis.images = state.images.filter((image) =>
+                image.id !== value &&
+                (analysis.images.includes(image.id) ||
+                  image.id === analysis.reference)
+              ).map((i) => i.id);
+            }
             analysis.reference = value || null;
+            if (analysis.type === "masked-statistics") renderBindings(panel);
             schedule(panel);
           },
         ),
@@ -2615,6 +2630,44 @@ function profileCurves(panel, results) {
   return { curves, note: notes.join(", "), missingBase: subtract && !base };
 }
 
+function volumeButton(panel, sources) {
+  const button = element("button", "tool", "All slices CSV");
+  let running = false;
+  button.onclick = () =>
+    guarded(async () => {
+      if (running) {
+        running = false;
+        return;
+      }
+      running = true;
+      try {
+        const rows = await measureSlices(
+          root.dataset.worker,
+          sources.map((image) => ({ ...image })),
+          structuredClone(panel.analysis),
+          structuredClone(selectionsFor(panel.analysis)),
+          (frame, count) => {
+            button.textContent = "Cancel · " + (frame + 1) + "/" + count;
+            return running && button.isConnected;
+          },
+        );
+        if (rows && running && button.isConnected) {
+          csvButton(
+            panel,
+            ["frame", "image_id", "metric", "value"],
+            rows,
+            "",
+            "All slices, zero-based",
+          ).click();
+        }
+      } finally {
+        running = false;
+        button.textContent = "All slices CSV";
+      }
+    });
+  return button;
+}
+
 function renderResults(panel) {
   const container = panel.parts.results;
   const results = panel.results;
@@ -2692,7 +2745,7 @@ function renderResults(panel) {
       "sigB",
     ]);
     exports.push(pngButton(panel, () => selectionFigure(panel)));
-  } else if (type === "statistics") {
+  } else if (type === "statistics" || type === "masked-statistics") {
     columns = ["Image", "n", "Mean", "SD", "Min", "Max", "NaN"];
     rows = perImageRows(results, [
       "n",
@@ -2819,6 +2872,15 @@ function renderResults(panel) {
     after.push(differenceView(panel));
     exports.push(pngButton(panel, () => differenceFigure(panel)));
   }
+  const sources = [
+    ...new Set(
+      [...panel.analysis.images, panel.analysis.reference].filter(Boolean),
+    ),
+  ].map(imageById);
+  if (
+    type !== "profile" && sources.length &&
+    sources.every((image) => image?.loadFrame)
+  ) exports.push(volumeButton(panel, sources));
   const tableView = table(columns, rows);
   container.replaceChildren(
     ...before,

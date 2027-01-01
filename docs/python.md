@@ -103,7 +103,22 @@ protocol and reads the results.
 
 ## Scope
 
-Analyses are two-dimensional. A series or multiframe object contributes one
-slice, chosen by `frame`. Slice aggregation and true 3D measurements are not
-implemented. DICOM support covers what pydicom and the pylibjpeg plugins
+Analyses are two-dimensional. By default each stack contributes its selected
+frame. To measure all frames, use the following command.
+
+```bash
+viz-toolbox run protocol.json --cases ./cohort --all-frames --output ./results
+```
+
+All roles in a case must have equal frame counts. This overrides frame choices,
+matches slices by zero-based index and writes one replayable workspace per
+frame to `cases/<case>/`. Check registration and ordering first.
+
+Both modes produce `summary.csv` and a local `summary.html`. Each case contributes
+one mean of finite observations. A minus B uses only common finite frames
+within each matched case. The summaries include population SD, quartiles,
+and percentile intervals for the mean from 2,000 case resamples with seed 42.
+Single cases have no interval. Check case counts and `results.csv` for missing,
+infinite and invalid results. Interpret intervals only for independent cases.
+ DICOM support covers what pydicom and the pylibjpeg plugins
 decode, which includes JPEG 2000. The browser does not decode JPEG 2000.

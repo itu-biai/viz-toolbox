@@ -114,6 +114,12 @@ export const ANALYSIS_TYPES = {
   },
 };
 
+ANALYSIS_TYPES["masked-statistics"] = {
+  ...ANALYSIS_TYPES.statistics,
+  needsReference: true,
+  label: "Mask statistics",
+};
+
 export function defaultParameters(type) {
   return structuredClone(ANALYSIS_TYPES[type].parameters);
 }
@@ -875,7 +881,13 @@ const RUNNERS = {
       })),
     };
   },
-  statistics({ images, selections, bindings, parameters }) {
+  "masked-statistics"(options) {
+    if (options.images.includes(options.reference)) {
+      invalid("Exclude the mask from measured images.");
+    }
+    return RUNNERS.statistics(options);
+  },
+  statistics({ images, reference, selections, bindings, parameters }) {
     const roi = areaSelection(selections, bindings.roi, "roi", false);
     const channel = parameters.channel ?? "value";
     if (!CHANNELS.includes(channel)) {
@@ -889,6 +901,17 @@ const RUNNERS = {
         h: image.height,
         mask: new Uint8Array(image.width * image.height).fill(1),
       };
+      if (reference) {
+        for (let y = 0; y < raster.h; y++) {
+          for (let x = 0; x < raster.w; x++) {
+            const value =
+              reference.data[(y + raster.y0) * image.width + x + raster.x0];
+            if (!Number.isFinite(value) || value === 0) {
+              raster.mask[y * raster.w + x] = 0;
+            }
+          }
+        }
+      }
       return maskedValues(channelData(image, channel), image.width, raster);
     });
     let { min, max } = parameters.range;

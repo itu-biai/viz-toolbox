@@ -307,3 +307,24 @@ Deno.test("protocol roles keep the image value offset", () => {
   });
   assert(protocol.roles[0].valueOffset === -32768, "role value offset");
 });
+
+Deno.test("nonzero mask intersects an area and excludes padding", () => {
+  const images = new Map(
+    [["mask", [0, 1, 255, NaN, 1]], ["data", [1, 2, 4, 8, 16]]].map((
+      [id, data],
+    ) => [id, { id, data, width: 5, height: 1 }]),
+  );
+  const result = runAnalysis(
+    {
+      type: "masked-statistics",
+      reference: "mask",
+      images: ["data"],
+      selections: { roi: "r" },
+    },
+    images,
+    new Map([["r", { shape: "rect", x: 0, y: 0, w: 4, h: 1 }]]),
+  );
+  if (result.perImage.data.mean !== 3 || result.perImage.data.n !== 2) {
+    throw new Error(JSON.stringify(result));
+  }
+});

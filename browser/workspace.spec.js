@@ -126,3 +126,19 @@ test("linked DICOM frames follow the slider", async ({ page }) => {
   await page.locator("#frameSlider").press("End");
   expect((await state(page)).images.map((i) => i.frame)).toEqual([2, 2]);
 });
+
+test("volume export preserves the displayed slice", async ({ page }) => {
+  await page.locator("#imageInput").setInputFiles(
+    "tests/fixtures/dicom/enhanced_ct.dcm",
+  );
+  await expect(page.locator("#imageList li")).toHaveCount(1);
+  await page.getByText("+ Histogram and statistics", { exact: true }).click();
+  const download = page.waitForEvent("download");
+  await page.getByText("All slices CSV").click();
+  const csv = require("node:fs").readFileSync(
+    await (await download).path(),
+    "utf8",
+  );
+  for (const frame of [0, 1, 2]) expect(csv).toContain(frame + ",img1,mean,");
+  expect((await state(page)).images[0].frame).toBe(1);
+});

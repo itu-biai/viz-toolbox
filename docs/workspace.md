@@ -207,3 +207,16 @@ registered volumes with the same ordering. Check alignment before comparing.
 ROI outlines, an inset of the selected ROI and horizontal scale bars in mm
 when calibrated. A current Difference panel can provide the maps and shared
 colorbar. Inspect the preview and download the 300 DPI PNG.
+
+## Masks and volumes
+
+Load an aligned single-channel mask with **Add images**, then open **Mask
+statistics**. The last loaded image is the initial mask. Select a different
+one under **Mask (nonzero)** as needed. Finite nonzero pixels define foreground,
+intersected with any ROI. Select the measured images separately. The mask
+travels as a hashed source in a workspace or as a role in a protocol.
+
+For scalar measurements on equal length DICOM stacks choose **All slices
+CSV**. A separate worker measures every zero-based frame at the same ROI
+coordinates without moving the viewer. Click again to cancel. Verify slice
+alignment first. For case-level aggregation see the [Python guide](python.md).

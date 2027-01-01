@@ -52,7 +52,7 @@ def _run(args):
         if args.manifest
         else cases_from_directory(protocol, args.cases)
     )
-    record = run_protocol(protocol, cases, args.output)
+    record = run_protocol(protocol, cases, args.output, all_frames=args.all_frames)
     print(f"Ran {len(record['cases'])} cases into {args.output}")
     return 0
 
@@ -112,6 +112,7 @@ def build_parser():
     source.add_argument("--cases", help="directory with one subdirectory per case")
     source.add_argument("--manifest", help="CSV with columns case, role, path and optional frame")
     run_parser.add_argument("--output", required=True)
+    run_parser.add_argument("--all-frames", action="store_true", help="measure all slices in index order")
     run_parser.set_defaults(handler=_run)
 
     validate_parser = commands.add_parser("validate", help="check a workspace or protocol")

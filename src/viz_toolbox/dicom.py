@@ -99,8 +99,7 @@ def decode_frame(dataset, frame=0):
         raise ValueError(f"Frame {frame} is outside 0 to {count - 1}.")
     if int(dataset.get("SamplesPerPixel", 1)) != 1:
         raise ValueError("Only monochrome DICOM is supported.")
-    pixels = dataset.pixel_array
-    stored = pixels[frame] if count > 1 else pixels
+    stored = _pydicom().pixels.pixel_array(dataset, index=frame) if count > 1 else dataset.pixel_array
     slope = _attribute(dataset, frame, "PixelValueTransformationSequence", "RescaleSlope")
     intercept = _attribute(dataset, frame, "PixelValueTransformationSequence", "RescaleIntercept")
     slope = 1.0 if slope is None else float(slope)

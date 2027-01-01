@@ -168,3 +168,10 @@ rectangles become integers by that rule; the NPS tool tiled from `ceil(x)` to
 `floor(x + w)`. The profile tool treated integer coordinates as pixel centres,
 so its line moves by half a pixel to keep sampling the same points.
 The old tool pages now redirect to the workspace.
+
+### Masked histograms
+
+The `masked-statistics` analysis takes the statistics settings and optional
+ROI. Its required `reference` binds a mask. Finite nonzero mask values define
+inclusion. The mask must be distinct from measured images and match their
+geometry. Each result has the statistics fields.
