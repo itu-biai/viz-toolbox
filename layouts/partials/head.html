@@ -3,6 +3,7 @@
 <title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ .Title }} | {{ .Site.Title }}{{ end }}</title>
 <meta name="description" content="{{ .Site.Params.description }}" />
 <meta name="color-scheme" content="dark" />
+<meta name="software-version" content="{{ .Site.Params.version }}" />
 <meta name="source-revision" content="{{ os.Getenv "HUGO_BUILD_REVISION" | default "unversioned" }}" />
 <link rel="icon" type="image/svg+xml" href="/icon.svg" />
 {{ $noop := .WordCount }}

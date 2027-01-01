@@ -142,3 +142,23 @@ test("volume export preserves the displayed slice", async ({ page }) => {
   for (const frame of [0, 1, 2]) expect(csv).toContain(frame + ",img1,mean,");
   expect((await state(page)).images[0].frame).toBe(1);
 });
+
+test("masked histogram and edge transfer curve export", async ({ page }) => {
+  await page.locator("#imageInput").setInputFiles([
+    "tests/fixtures/parity/smooth.tif",
+    "tests/fixtures/parity/integer.png",
+  ]);
+  await expect(page.locator("#imageList li")).toHaveCount(2);
+  await page.getByText("+ Mask statistics", { exact: true }).click();
+  await expect(page.locator(".status-pill")).toHaveText("current");
+  await draw(page);
+  await page.getByText("+ Edge MTF / disk TTF", { exact: true }).click();
+  await page.locator(".analysis").last().getByLabel("Frequency").selectOption(
+    "pixel",
+  );
+  await expect(page.locator(".status-pill").last()).toHaveText("current");
+  const download = page.waitForEvent("download");
+  await page.getByText("Curve CSV").click();
+  expect(require("node:fs").readFileSync(await (await download).path(), "utf8"))
+    .toContain("cycles/pixel,MTF");
+});

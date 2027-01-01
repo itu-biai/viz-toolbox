@@ -130,3 +130,32 @@ page, select **Import workspace** to restore the analysis. The workspace reloads
 bundled examples automatically and checks whether the numbers match. Local
 images must be reopened from the original files. The [sharing guide](/sessions/)
 explains links, figures and methods exports.
+
+## Edge MTF and disk TTF
+
+For a modulation transfer function, draw a rectangle across one straight phantom
+edge. Choose its orientation. A vertical edge averages down rows, sampling
+across columns. Use at least eight pixels across the edge and two along it.
+Include a flat region on each side and exclude nearby structures.
+
+For a task transfer function, select **Circular insert (TTF)** and fit a
+circular ellipse to a uniform phantom insert at least 16 pixels across. Leave a
+clear surrounding ring extending half a radius beyond the insert. The toolbox
+averages native pixel centers in one-pixel radial bins, from the radius minus
+half the radius rounded down to the radius plus that same offset. The center and
+diameter come from your selection. Verify both. Use square pixels for physical
+frequency.
+
+Both modes take the first difference of the mean edge profile and plot the
+magnitude of its Fourier transform divided by the absolute difference of
+endpoint means. The table reports this contrast and the first interpolated
+crossings of 50% and 10%. A missing crossing means the curve did not reach the
+level by Nyquist. **Curve CSV** exports the sampled curve. Repeat at different
+insert contrasts and noise levels to assess dependence on the task.
+
+These are sampled phantom estimates. Noise, edge tilt, centering and ROI extent
+affect the results. There is no slanted-edge oversampling, smoothing, or
+correction for the aperture or derivative response. The external CT check covers
+other metrics. The transfer functions have synthetic tests only. See
+[AAPM Report 233](https://www.aapm.org/pubs/reports/rpt_233.pdf) for background
+on task-specific image quality.

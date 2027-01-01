@@ -26,7 +26,10 @@ the Hugo build.
 ## Before opening a pull request
 
 ```bash
-make check         # Format, lint and browser tests
+make check         # Formatting, lint and Deno tests
+npm ci
+npx playwright install chromium
+make test-browser  # Production build and Playwright tests
 make test-python   # Python package tests
 ```
 

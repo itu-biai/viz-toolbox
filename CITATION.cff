@@ -4,11 +4,12 @@ title: "viz-toolbox: interactive image analysis tools"
 type: software
 authors:
   - name: "BioAI Lab, Istanbul Technical University"
-version: "0.1.0"
+version: "0.5.0"
+date-released: "2027-01-01"
 license: MIT
 repository-code: "https://github.com/itu-biai/viz-toolbox"
 url: "https://viz.biailab.com/"
-abstract: "Browser-based tools for native-pixel image quality analysis, including PSNR, SSIM, ROI contrast metrics, histograms, profiles and noise power spectra."
+abstract: "Browser-based tools for native-pixel image quality analysis, including PSNR, SSIM, ROI contrast metrics, histograms, profiles, noise power spectra, transfer functions and paired cohort statistics."
 keywords:
   - image quality
   - medical imaging

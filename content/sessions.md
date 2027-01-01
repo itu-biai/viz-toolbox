@@ -37,3 +37,15 @@ both result versions rather than treating them as identical.
 
 Session JSON files saved by the former single-tool pages still import: each
 becomes one workspace analysis that measures exactly the same pixels.
+
+## Local storage and private sessions
+
+Ordinary tabs automatically save the workspace and original files in IndexedDB.
+**New workspace** clears the saved copy in a regular tab. **Open private
+session** starts an empty tab without autosave or restore. Use it before loading
+files on a shared device. Downloads and clipboard contents remain outside this
+setting.
+
+When sharing local inputs you can replace filenames, selection names and panel
+titles in the link. Identifiers, hashes and settings remain. Review metadata
+before sharing it.

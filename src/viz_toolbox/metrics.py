@@ -178,3 +178,22 @@ def nps_ensemble(patches, dx, dy, detrend="mean", hann=False):
         if total > 0
         else float("nan"),
     }
+
+
+def edge_transfer(profile, spacing):
+    derivative = np.diff(profile)
+    length = max(256, 1 << (4 * len(derivative) - 1).bit_length())
+    contrast = abs(float(profile[-1] - profile[0]))
+    mtf = np.abs(np.fft.rfft(derivative, n=length)) / contrast
+    frequency = np.fft.rfftfreq(length, spacing)
+
+    def crossing(level):
+        indices = np.flatnonzero(mtf <= level)
+        if not len(indices):
+            return None
+        i = indices[0]
+        weight = (mtf[i - 1] - level) / (mtf[i - 1] - mtf[i])
+        return float((i - 1 + weight) / (length * spacing))
+
+    return {"contrast": contrast, "frequency": frequency.tolist(), "mtf": mtf.tolist(),
+            "f50": crossing(0.5), "f10": crossing(0.1)}

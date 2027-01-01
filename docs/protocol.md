@@ -175,3 +175,13 @@ The `masked-statistics` analysis takes the statistics settings and optional
 ROI. Its required `reference` binds a mask. Finite nonzero mask values define
 inclusion. The mask must be distinct from measured images and match their
 geometry. Each result has the statistics fields.
+
+### Sampled transfer functions
+
+The `mtf` type requires an `roi`. Set `axis` to `x` (vertical edge, default),
+`y` (horizontal edge) or `radial` (circular insert), and `frequencyUnit`
+to `mm` (default) or `pixel`. The [method notes](../content/methods.md)
+describe ROI requirements. Each image returns `contrast`, `f50`, `f10`,
+`frequency` and normalized magnitude `mtf`. The transform length is the
+next power of two at least four times the derivative length, minimum 256.
+Missing crossings are null. Disk TTF uses the same array field.

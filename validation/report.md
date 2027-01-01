@@ -36,9 +36,9 @@ Signal ROI: 180, 180, 64, 64. Background ROI: 280, 280, 64, 64. NPS uses 4 non-o
 ## Provenance
 
 Reference package versions: numpy 2.4.6, scikit-image 0.26.0, Pillow 12.3.0, pydicom 3.0.2, tifffile 2026.3.3.
-Metric source SHA-256: 02feb812ed2c4786bbda381861a06580501206fcc2f440d847f559f3cdc0e547.
+Metric source SHA-256: 5f5d87b14f5d330f6ceea3d1a64cf8ce26ef69aeffa5926567b329498eb9d9b7.
 Reference script SHA-256: cb58fb7cc82fb309cb8a78cb6955e276fd13bdd3512db21797934ffd8b8e8a1e.
-Comparison script SHA-256: caf9f545fdd3f4952c4fb6753ca1fdb71e04fd52fe1e4e42f69d703c4f17555b.
+Comparison script SHA-256: df5b0e2865f534b2e79f2e53fe0c33ad61f44d2f3479ddcd57325a4843a9b9c0.
 
 | Source image | SHA-256 |
 | --- | --- |

@@ -1,4 +1,5 @@
 import {
+  edgeTransfer,
   npsEnsemble,
   psnr,
   roiContrastMetrics,
@@ -63,6 +64,12 @@ export const ANALYSIS_TYPES = {
     roles: { line: "required" },
     needsReference: false,
     parameters: { thickness: 1 },
+  },
+  mtf: {
+    label: "Edge MTF / disk TTF",
+    roles: { roi: "required" },
+    needsReference: false,
+    parameters: { axis: "x", frequencyUnit: "mm" },
   },
   nps: {
     label: "Noise power spectrum",
@@ -807,7 +814,85 @@ function robustnessFor(images, reference, roi, parameters) {
   };
 }
 
+function diskProfile(image, roi, unit) {
+  if (roi.shape !== "ellipse" || roi.w !== roi.h || roi.w < 16) {
+    invalid("Fit a circular ellipse at least 16 pixels across to the insert.");
+  }
+  const spacing = unit === "pixel" ? 1 : image.pixelSpacing?.column;
+  if (!(spacing > 0) || unit === "mm" && image.pixelSpacing.row !== spacing) {
+    invalid(
+      "Disk TTF requires square pixels with known spacing or cycles/pixel.",
+    );
+  }
+  const radius = roi.w / 2, cx = roi.x + radius, cy = roi.y + radius;
+  const half = Math.floor(radius / 2), outer = radius + half;
+  if (
+    cx < outer || cy < outer || image.width - cx < outer ||
+    image.height - cy < outer
+  ) invalid("The disk and its surrounding ring must fit inside the image.");
+  const values = new Float64Array(2 * half);
+  const counts = new Uint32Array(values.length);
+  for (let y = Math.floor(cy - outer); y < cy + outer; y++) {
+    for (let x = Math.floor(cx - outer); x < cx + outer; x++) {
+      const dx = x + .5 - cx, dy = y + .5 - cy;
+      const bin = Math.floor(Math.sqrt(dx * dx + dy * dy) - radius + half);
+      if (bin >= 0 && bin < values.length) {
+        values[bin] += image.data[y * image.width + x];
+        counts[bin]++;
+      }
+    }
+  }
+  return checkedTransfer(values.map((sum, i) => sum / counts[i]), spacing);
+}
+
+function measureEdge(image, roi, parameters) {
+  const { axis, frequencyUnit } = parameters;
+  if (
+    !["x", "y", "radial"].includes(axis) ||
+    !["mm", "pixel"].includes(frequencyUnit)
+  ) {
+    invalid("Unknown edge axis or frequency unit.");
+  }
+  if (axis === "radial") return diskProfile(image, roi, frequencyUnit);
+  if (roi.shape !== "rect") {
+    invalid("Choose a rectangle covering a straight edge.");
+  }
+  const { x, y, w, h } = selectionRect(roi, image.width, image.height);
+  const vertical = axis === "x";
+  const spacing = frequencyUnit === "pixel"
+    ? 1
+    : image.pixelSpacing?.[vertical ? "column" : "row"];
+  if (!(spacing > 0)) invalid("Enter pixel spacing or choose cycles/pixel.");
+  const size = vertical ? w : h, lines = vertical ? h : w;
+  if (size < 8 || lines < 2) {
+    invalid("Use at least 8 samples across the edge and 2 along it.");
+  }
+  const profile = new Float64Array(size);
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      profile[vertical ? i : j] += image.data[(y + j) * image.width + x + i];
+    }
+  }
+  for (let i = 0; i < size; i++) profile[i] /= lines;
+  return checkedTransfer(profile, spacing);
+}
+
+function checkedTransfer(profile, spacing) {
+  if (!profile.every(Number.isFinite) || profile[0] === profile.at(-1)) {
+    invalid("The edge must be finite and have different endpoint means.");
+  }
+  return edgeTransfer(profile, spacing);
+}
+
 const RUNNERS = {
+  mtf({ images, selections, bindings, parameters }) {
+    const roi = areaSelection(selections, bindings.roi, "roi", true);
+    return {
+      perImage: Object.fromEntries(
+        images.map((image) => [image.id, measureEdge(image, roi, parameters)]),
+      ),
+    };
+  },
   "local-quality"(
     { images, reference, selections, bindings, parameters, includeMaps },
   ) {

@@ -2134,6 +2134,29 @@ function buildParameters(panel) {
         ),
       );
       break;
+    case "mtf":
+      controls.push(
+        labelled(
+          "Edge",
+          selectControl(
+            [["x", "Vertical"], ["y", "Horizontal"], [
+              "radial",
+              "Circular insert (TTF)",
+            ]],
+            parameters.axis,
+            (axis) => update({ axis }),
+          ),
+        ),
+        labelled(
+          "Frequency",
+          selectControl(
+            [["mm", "Cycles/mm"], ["pixel", "Cycles/pixel"]],
+            parameters.frequencyUnit,
+            (frequencyUnit) => update({ frequencyUnit }),
+          ),
+        ),
+      );
+      break;
     case "nps": {
       const draftSpacing = { ...parameters.pixelSpacing };
       const spacing = (axis) =>
@@ -2866,6 +2889,32 @@ function renderResults(panel) {
     };
     before.push(plotCanvas(plot));
     exports.push(pngButton(panel, () => plotFigure(plot)));
+  } else if (type === "mtf") {
+    const unit = panel.analysis.parameters.frequencyUnit === "mm"
+      ? "cycles/mm"
+      : "cycles/pixel";
+    columns = ["Image", "Contrast", "f50 (" + unit + ")", "f10 (" + unit + ")"];
+    rows = perImageRows(results, ["contrast", "f50", "f10"]);
+    const series = Object.entries(results.perImage).map(([id, v]) => ({
+      label: imageLabel(id),
+      x: v.frequency,
+      y: v.mtf,
+      color: imageById(id)?.color,
+    }));
+    const yLabel = panel.analysis.parameters.axis === "radial" ? "TTF" : "MTF";
+    const plot = { xLabel: unit, yLabel, series };
+    before.push(plotCanvas(plot));
+    exports.push(
+      pngButton(panel, () => plotFigure(plot)),
+      csvButton(
+        panel,
+        ["Image", unit, yLabel],
+        series.flatMap((line) =>
+          line.x.map((x, i) => [line.label, x, line.y[i]])
+        ),
+        "Curve CSV",
+      ),
+    );
   } else if (type === "difference") {
     columns = ["Image", "MAE", "RMSE", "Max", "Mean signed", "n"];
     rows = perImageRows(results, ["mae", "rmse", "maxErr", "meanSigned", "n"]);

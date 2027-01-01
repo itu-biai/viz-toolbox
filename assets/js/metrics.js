@@ -553,3 +553,28 @@ export function npsEnsemble(patches, size, dx, dy, options = {}) {
     roiCount: patches.length,
   };
 }
+
+/** Magnitude of the sampled edge derivative, normalized at zero frequency. */
+export function edgeTransfer(profile, spacing) {
+  const length = 2 **
+    Math.ceil(Math.log2(Math.max(256, 4 * (profile.length - 1))));
+  const re = new Float64Array(length);
+  const im = new Float64Array(length);
+  for (let i = 1; i < profile.length; i++) {
+    re[i - 1] = profile[i] - profile[i - 1];
+  }
+  fft1d(re, im);
+  const contrast = Math.abs(profile.at(-1) - profile[0]);
+  const frequency = [], mtf = [];
+  for (let i = 0; i <= length / 2; i++) {
+    frequency.push(i / (length * spacing));
+    mtf.push(Math.hypot(re[i], im[i]) / contrast);
+  }
+  function crossing(level) {
+    const i = mtf.findIndex((value) => value <= level);
+    if (i <= 0) return null;
+    const fraction = (mtf[i - 1] - level) / (mtf[i - 1] - mtf[i]);
+    return (i - 1 + fraction) / (length * spacing);
+  }
+  return { contrast, frequency, mtf, f50: crossing(.5), f10: crossing(.1) };
+}

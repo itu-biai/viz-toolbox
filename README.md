@@ -11,6 +11,17 @@ https://github.com/user-attachments/assets/89fbe7ae-ce65-4722-9c82-f2c00706553c
 
 The video (2:22) walks through the workspace with its bundled example images.
 
+## Version 0.5.0
+
+- Edit ROI coordinates, undo selection changes or open a private session.
+- Compare images with a split slider or blink, link DICOM slice indices and
+  compose labelled 300 DPI figures with insets and physical scale bars.
+- Measure statistics under an imported mask. Export scalar measurements
+  across DICOM slices or run `viz-toolbox run --all-frames` for case summaries
+  and paired differences with bootstrap intervals.
+- Estimate straight-edge MTF and circular insert TTF with [method notes](content/methods.md).
+- Review [external agreement](validation/external.md) on a fixed public CT subset.
+
 ## Quick Start
 
 ```bash

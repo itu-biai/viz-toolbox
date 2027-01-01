@@ -39,3 +39,18 @@ Public sources: [AAPM Low Dose CT Grand Challenge](https://www.aapm.org/grandcha
 and [LoDoPaB-CT on Zenodo](https://zenodo.org/records/3384092). LoDoPaB's
 published archive is approximately 55 GB, so select and document a fixed
 subset before running the study.
+
+## Fixed external check
+
+[External agreement](external.md) uses three public LoDoPaB test slices with
+synthetic filtered backprojection. To reproduce on Linux with Deno and uv,
+run this from the repository root.
+
+```bash
+UV_PROJECT_ENVIRONMENT="$HOME/.cache/viz-toolbox/venv" uv run --frozen --extra dicom --extra test --with jdk4py==25.0.5.1 --with jpype1==1.8.1 python validation/external.py
+```
+
+The script downloads three hash-pinned arrays and ImageJ into the user
+cache and writes intermediate reconstructions to a temporary directory.
+The full paired low-dose study, lab reconstructions, ImQuest comparison
+and multi-browser performance study remain separate work.

@@ -190,5 +190,10 @@ const lines = [
   "",
 ];
 
-await Deno.writeTextFile(reportPath, lines.join("\n"));
+await Deno.writeTextFile(
+  reportPath,
+  reportPath.endsWith(".json")
+    ? JSON.stringify(measurements)
+    : lines.join("\n"),
+);
 console.log(`Wrote ${reportPath}`);

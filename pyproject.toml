@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "viz-toolbox"
-version = "0.1.0"
+version = "0.5.0"
 description = "Replay viz-toolbox workspaces and run image quality protocols over cohorts."
 readme = "docs/python.md"
 requires-python = ">=3.10"

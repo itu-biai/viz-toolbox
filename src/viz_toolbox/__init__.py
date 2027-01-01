@@ -1,6 +1,6 @@
 """Replay viz-toolbox workspaces and run image quality protocols over cohorts."""
 
-__version__ = "0.1.0"
+__version__ = "0.5.0"
 
 from .analysis import run_analysis  # noqa: E402
 from .io import LoadedImage, read_image  # noqa: E402

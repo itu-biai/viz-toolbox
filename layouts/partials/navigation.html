@@ -7,7 +7,7 @@
   <div class="site-header-inner">
     <div class="brand">
       <img src="/icon.svg" alt="">
-      <span>{{ .Site.Title }}</span>
+      <span>{{ .Site.Title }}</span><small class="release-version">v{{ .Site.Params.version }}</small>
     </div>
     <nav class="nav">
       {{ range $links }}

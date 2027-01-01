@@ -34,6 +34,7 @@ DEFAULT_PARAMETERS = {
     "contrast": {},
     "statistics": {"bins": 64, "range": {"mode": "shared", "min": None, "max": None}, "channel": "value"},
     "profile": {"thickness": 1},
+    "mtf": {"axis": "x", "frequencyUnit": "mm"},
     "nps": {"size": 32, "detrend": "mean", "hann": False, "pool": False, "pixelSpacing": None, "frequencyUnit": "mm"},
     "difference": {"mode": "absolute", "gain": 1, "colormap": "magma"},
     "zoom": {"factor": 4},
@@ -490,7 +491,62 @@ def _roi_robustness(images, reference, selections, bindings, parameters):
     }
 
 
+def _checked_transfer(profile, spacing):
+    if not np.isfinite(profile).all() or profile[0] == profile[-1]:
+        raise InvalidAnalysis("The edge must be finite and have different endpoint means.")
+    return metrics.edge_transfer(profile, spacing)
+
+
+def _disk_transfer(image, roi, unit):
+    if roi["shape"] != "ellipse" or roi["w"] != roi["h"] or roi["w"] < 16:
+        raise InvalidAnalysis("Fit a circular ellipse at least 16 pixels across to the insert.")
+    spacing = 1 if unit == "pixel" else (image.pixel_spacing or {}).get("column", 0)
+    if not spacing > 0 or (unit == "mm" and image.pixel_spacing["row"] != spacing):
+        raise InvalidAnalysis("Disk TTF requires square pixels with known spacing or cycles/pixel.")
+    radius = roi["w"] / 2
+    cx, cy = roi["x"] + radius, roi["y"] + radius
+    half = math.floor(radius / 2)
+    outer = radius + half
+    if min(cx, cy, image.width - cx, image.height - cy) < outer:
+        raise InvalidAnalysis("The disk and its surrounding ring must fit inside the image.")
+    y, x = np.ogrid[math.floor(cy-outer):math.ceil(cy+outer), math.floor(cx-outer):math.ceil(cx+outer)]
+    bins = np.floor(np.sqrt((x+0.5-cx)**2 + (y+0.5-cy)**2) - radius + half).astype(int)
+    keep = (bins >= 0) & (bins < 2 * half)
+    totals = np.bincount(bins[keep], weights=image.data[y, x][keep], minlength=2*half)
+    counts = np.bincount(bins[keep], minlength=2*half)
+    return _checked_transfer(totals / counts, spacing)
+
+
+def _mtf(images, reference, selections, bindings, parameters):
+    roi = _area(selections, bindings.get("roi"), "roi", True)
+    axis, unit = parameters["axis"], parameters["frequencyUnit"]
+    if axis not in ("x", "y", "radial") or unit not in ("mm", "pixel"):
+        raise InvalidAnalysis("Unknown edge axis or frequency unit.")
+    if axis == "radial":
+        return {"perImage": {image.id: _disk_transfer(image, roi, unit) for image in images}}
+    if roi["shape"] != "rect":
+        raise InvalidAnalysis("Choose a rectangle covering a straight edge.")
+    raster = rasterize(roi, images[0].width, images[0].height)
+    if not raster.count:
+        raise InvalidAnalysis("The ROI contains no pixels.")
+    per_image = {}
+    for image in images:
+        key = "column" if axis == "x" else "row"
+        spacing = 1 if unit == "pixel" else (image.pixel_spacing or {}).get(key, 0)
+        if not spacing > 0:
+            raise InvalidAnalysis("Enter pixel spacing or choose cycles/pixel.")
+        values = raster.region(image.data)[np.ix_(raster.mask.any(axis=1), raster.mask.any(axis=0))]
+        if axis == "y":
+            values = values.T
+        if values.shape[1] < 8 or values.shape[0] < 2:
+            raise InvalidAnalysis("Use at least 8 samples across the edge and 2 along it.")
+        profile = values.mean(axis=0, dtype=np.float64)
+        per_image[image.id] = _checked_transfer(profile, spacing)
+    return {"perImage": per_image}
+
+
 RUNNERS = {
+    "mtf": _mtf,
     "local-quality": _local_quality,
     "quality": _quality,
     "contrast": _contrast,

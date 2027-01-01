@@ -344,3 +344,5 @@ legend.panel-title { padding: 0 0.5rem; }
 .captions input.input { min-width: 0; flex: 1; font-size: .8rem; }
 .proof { margin: .75rem auto; color: #fcd34d; }
 .proof canvas { max-height: 55vh; max-width: 100%; margin: auto; }
+.release-version { font-weight: 400; color: var(--muted); }
+@media (max-width: 38rem) { .release-version { display: none; } }

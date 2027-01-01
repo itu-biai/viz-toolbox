@@ -144,7 +144,7 @@
       "required": ["id", "type", "images", "selections", "parameters"],
       "properties": {
         "id": { "$ref": "#/$defs/id" },
-        "type": { "enum": ["quality", "local-quality", "contrast", "statistics", "masked-statistics", "profile", "nps", "difference", "zoom", "roi-robustness"] },
+        "type": { "enum": ["quality", "local-quality", "contrast", "statistics", "masked-statistics", "profile", "mtf", "nps", "difference", "zoom", "roi-robustness"] },
         "label": { "type": "string" },
         "images": { "type": "array", "items": { "$ref": "#/$defs/id" } },
         "reference": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
