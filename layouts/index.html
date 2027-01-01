@@ -109,7 +109,18 @@
       <div id="panels" class="panel-stack"></div>
     </section>
   </div>
-<dialog id="composer" aria-label="Compose figure">
+  <dialog id="shareOptions" aria-labelledby="shareTitle">
+    <form method="dialog">
+      <h2 id="shareTitle">Copy workspace link</h2>
+      <p>Links include image hashes, IDs, settings and selections. Check identifying details before sharing.</p>
+      <div class="viewer-toolbar">
+        <button class="btn btn-accent" value="replace">Replace file and selection names</button>
+        <button class="btn" value="original">Keep names</button>
+        <button class="tool" value="cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="composer" aria-label="Compose figure">
     <form>
       <div class="item-row"><h2>Compose figure</h2><button type="button" class="tool" onclick="this.closest('dialog').close()">Close</button></div>
       <div class="viewer-toolbar">

@@ -162,3 +162,28 @@ test("masked histogram and edge transfer curve export", async ({ page }) => {
   expect(require("node:fs").readFileSync(await (await download).path(), "utf8"))
     .toContain("cycles/pixel,MTF");
 });
+
+test("private sharing replaces names and cancellation leaves clipboard alone", async ({ page }) => {
+  await page.goto(origin + "/?private");
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: (link) => globalThis.copied = link },
+    })
+  );
+  await page.locator("#imageInput").setInputFiles(
+    "tests/fixtures/parity/smooth.tif",
+  );
+  await expect(page.locator("#imageList li")).toHaveCount(1);
+  await page.locator("#copyLink").click();
+  await page.getByText("Cancel", { exact: true }).click();
+  expect(await page.evaluate(() => globalThis.copied)).toBeUndefined();
+  await page.locator("#copyLink").click();
+  await page.locator('#shareOptions [value="replace"]').click();
+  await expect(page.locator("#status")).toContainText("Link copied");
+  const link = await page.evaluate(() => globalThis.copied);
+  expect(link).toContain("?private#w=");
+  await page.goto(origin + "/");
+  await page.goto(link);
+  await expect(page.locator("#status")).toContainText("Image 1");
+  await expect(page.locator("#status")).not.toContainText("smooth.tif");
+});

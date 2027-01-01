@@ -4025,12 +4025,17 @@ async function finishImport() {
 
 async function copyShareLink() {
   const workspace = buildWorkspace();
-  if (
-    workspace.images.some((image) => !image.example) &&
-    confirm(
-      "Replace local filenames, selection names and panel labels in this link? Hashes and IDs remain visible. Cancel keeps all names.",
-    )
-  ) {
+  const options = $("#shareOptions");
+  const local = workspace.images.filter((image) => !image.example).length;
+  if (local) {
+    options.returnValue = "cancel";
+    options.showModal();
+    await new Promise((resolve) =>
+      options.addEventListener("close", resolve, { once: true })
+    );
+    if (options.returnValue === "cancel") return;
+  }
+  if (local && options.returnValue === "replace") {
     workspace.images.forEach((image, i) => {
       if (!image.example) image.name = "Image " + (i + 1);
       image.sources = image.sources?.map(({ sha256 }, j) => ({
@@ -4042,9 +4047,10 @@ async function copyShareLink() {
     for (const analysis of workspace.analyses) delete analysis.label;
   }
   const packed = await encodeWorkspaceLink(workspace);
-  const link = `${location.origin}${location.pathname}#w=${packed}`;
+  const link = `${location.origin}${location.pathname}${
+    privateSession ? "?private" : ""
+  }#w=${packed}`;
   await navigator.clipboard.writeText(link);
-  const local = state.images.filter((image) => !image.example).length;
   setStatus(
     `Link copied (${link.length.toLocaleString()} characters). ${
       local
